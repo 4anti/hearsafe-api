@@ -1,0 +1,60 @@
+name: Build, test and package
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.10.2"
+          python-version: "3.14"
+      - name: Build application
+        run: |
+          uv sync --locked
+          uv run python -m compileall -q main.py demo.py
+      - name: Test API
+        run: uv run pytest -q
+      - name: Package Docker image
+        run: docker build -t hearsafe:local .
+      - name: Deploy temporary stack and check telemetry
+        run: |
+          export GRAFANA_PASSWORD="$(openssl rand -hex 20)"
+          trap 'docker compose down -v' EXIT
+          docker compose up -d --wait --wait-timeout 150
+          uv run demo.py 4
+          uv run verify_stack.py
+      - name: Export verified image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: docker save hearsafe:local | gzip > image.tar.gz
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: tested-image
+          path: image.tar.gz
+          retention-days: 1
+  publish:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+      contents: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tested-image
+      - name: Publish verified image
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker load -i image.tar.gz
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA"
+          docker tag hearsafe:local "$image"
+          docker push "$image"

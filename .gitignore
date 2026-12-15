@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.env
+*.env
+*.docx
+*.pdf
+*.png
+*.jpg
+*.zip
+*.wav
+*.log
+samples/
+dist/

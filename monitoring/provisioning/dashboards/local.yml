@@ -1,0 +1,6 @@
+apiVersion: 1
+providers:
+  - name: Audio
+    type: file
+    options:
+      path: /dashboards

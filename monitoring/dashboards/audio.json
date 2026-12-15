@@ -1,0 +1,168 @@
+{
+  "title": "HearSafe · Recording analysis",
+  "uid": "hearsafe",
+  "schemaVersion": 40,
+  "refresh": "5s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Scrape health",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "up{job=\"hearsafe\"}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics"
+          },
+          "legendFormat": ""
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 4,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "id": 2,
+      "title": "Uploads since start",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(hearsafe_requests_total)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics"
+          },
+          "legendFormat": ""
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 4,
+        "x": 12,
+        "y": 0
+      }
+    },
+    {
+      "id": 3,
+      "title": "Uploads by HTTP status",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (status) (hearsafe_requests_total)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics"
+          },
+          "legendFormat": "HTTP {{status}}"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 9,
+        "x": 0,
+        "y": 4
+      }
+    },
+    {
+      "id": 4,
+      "title": "P95 successful upload time (seconds)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(hearsafe_analysis_seconds_bucket[2m])))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics"
+          },
+          "legendFormat": ""
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 9,
+        "x": 12,
+        "y": 4
+      }
+    },
+    {
+      "id": 5,
+      "title": "Analysis events",
+      "type": "logs",
+      "datasource": {
+        "type": "loki",
+        "uid": "events"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{job=\"hearsafe\"} | json",
+          "datasource": {
+            "type": "loki",
+            "uid": "events"
+          },
+          "legendFormat": ""
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 9,
+        "x": 0,
+        "y": 13
+      }
+    },
+    {
+      "id": 6,
+      "title": "Rejected uploads",
+      "type": "logs",
+      "datasource": {
+        "type": "loki",
+        "uid": "events"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{job=\"hearsafe\"} | json | level=\"warning\"",
+          "datasource": {
+            "type": "loki",
+            "uid": "events"
+          },
+          "legendFormat": ""
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 9,
+        "x": 12,
+        "y": 13
+      }
+    }
+  ]
+}

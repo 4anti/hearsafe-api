@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HearSafe · WAV inspector</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5ef;color:#182a29;font:16px/1.5 system-ui,sans-serif}
+main,header{max-width:990px;margin:auto;padding:0 24px}
+header,section,.row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+header{padding-block:22px;border-bottom:1px solid #ced6cd}strong{font-size:21px;letter-spacing:-1px}
+small,.mono,button{font:600 12px/1.6 ui-monospace,Consolas,monospace;letter-spacing:.04em}
+small{color:#37655b}h1{font-size:clamp(36px,6vw,64px);letter-spacing:-.06em;line-height:1.1;margin:40px 0 10px}
+p{margin:0 0 22px;color:#465f57}button{cursor:pointer;border:1px solid #26453d;border-radius:8px;background:transparent;padding:12px 18px;color:inherit;font-size:14px}
+button:first-child{background:#cefc70;color:#183126;border-color:#cefc70}button:hover{filter:brightness(.9);text-decoration:underline}
+article{background:#132f2c;color:#f3f5e9;padding:24px;border-radius:18px;margin-top:26px}
+canvas{width:100%;height:190px;display:block;margin:15px 0}
+#results{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:#ccd6ce;border:1px solid #ccd6ce;border-radius:14px;overflow:hidden;margin:18px 0}
+#results div{padding:16px;background:#fff}b{display:block;font-size:clamp(18px,3vw,26px);letter-spacing:-.04em}
+#status{color:#cefc70}#demo,#invalid{border-color:#728f85}footer{margin-bottom:30px}
+nav,nav span:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px}
+a,summary{color:#23594f;font-size:14px;font-weight:600;text-underline-offset:4px;cursor:pointer}
+summary:hover{text-decoration:underline}
+.row{gap:8px}button{font-size:13px;padding:10px 13px}
+#file,#note{overflow-wrap:anywhere;max-width:100%}
+#note{margin-bottom:12px;font-size:15px}
+details{border-block:1px solid #ced6cd;padding:12px 0;margin-bottom:12px}
+ol{font-size:15px;color:#385650;padding-left:22px;margin:10px 0 0}
+li{margin:6px 0}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes reveal{from{opacity:0;transform:translateY(4px)}}
+ details[open] li,#note:not(:empty){animation:reveal .24s ease-out backwards}
+ li:nth-child(2){animation-delay:.09s}li:nth-child(3){animation-delay:.18s}
+}
+@media(max-width:600px){#results{grid-template-columns:repeat(2,1fr)}article{padding:16px}canvas{height:135px}}
+</style>
+<header><strong>▥ &nbsp;HearSafe</strong>
+<nav aria-label="Service tools">
+<span hidden data-monitor>
+<a href="http://127.0.0.1:GRAFANA_PORT/d/hearsafe" target="_blank" rel="noreferrer">Grafana dashboard ↗</a>
+<a href="http://127.0.0.1:9090/alerts" target="_blank" rel="noreferrer">Alerts ↗</a>
+</span>
+<a href="/health" target="_blank" rel="noreferrer">Health ↗</a>
+<a href="/metrics" target="_blank" rel="noreferrer">Metrics ↗</a>
+</nav>
+</header>
+<main>
+<h1>Inspect a recording</h1>
+<p>Check signal levels, silence and possible clipping. Audio is processed in memory.</p>
+<article>
+<section><span class="mono" id="file">PEAK ENVELOPE</span><span class="mono" id="status" role="status">Ready</span></section>
+<canvas width="1200" height="250" aria-label="Absolute peak amplitude by time window"></canvas>
+<section><div class="row"><button id="open">Choose WAV ↑</button><button id="demo">Try a test tone</button><button id="invalid">Try invalid file</button></div>
+<span class="mono">16-bit PCM · Mono / stereo · 8 MiB max</span></section>
+<input type="file" id="pick" accept=".wav" hidden>
+</article>
+<div id="results"></div>
+<footer><p id="note" aria-live="polite">Drop a WAV file onto this page or try the built-in 440 Hz tone.</p>
+<details><summary>What happens after an upload?</summary>
+<ol>
+<li id="response">FastAPI checks the WAV header and measures the signal if the recording is valid.</li>
+<li>The API counts the HTTP response and writes a JSON log with a request ID.</li>
+<li hidden data-monitor>Prometheus reads the counters every 5 seconds. Alloy sends logs to Loki. Open Grafana to see both, allowing a few seconds for updates.</li>
+</ol></details>
+<small>Levels are relative to digital full scale. They do not measure sound pressure or hearing risk.</small></footer>
+</main>
+<script>
+const el=id=>document.getElementById(id), ctx=document.querySelector('canvas').getContext('2d');
+function draw(a){
+ ctx.clearRect(0,0,1200,250);
+ ctx.fillStyle='#294941';
+ for(let i=0;i<=1200;i+=60)ctx.fillRect(i,0,1,250);
+ for(let i=5;i<=245;i+=60)ctx.fillRect(0,i,1200,1);
+ ctx.fillStyle='#cefc70';
+ a.forEach((v,i)=>ctx.fillRect(i*1200/a.length,124-v*120,Math.max(1,1200/a.length-3),2+v*240))
+}
+function show(r){
+ const db=v=>v===null?'−∞ dBFS':v+' dBFS';
+ const values=r?[r.duration_seconds+' s',r.sample_rate_hz+' Hz',r.channels===1?'Mono':'Stereo',db(r.peak_dbfs),db(r.rms_dbfs),r.full_scale_samples]:[];
+ el('results').replaceChildren(...['Duration','Sample rate','Channels','Peak','RMS','Full-scale samples'].map((title,i)=>{
+ const d=document.createElement('div'),s=document.createElement('small'),b=document.createElement('b');
+ s.textContent=title;b.textContent=values[i]??'—';d.append(s,b);return d}));
+ draw(r?.envelope||[]);
+}
+let run=0;
+async function send(file,name){
+ const id=++run;show();el('file').textContent=name;el('status').textContent='Reading…';el('note').textContent='';
+ el('response').textContent='FastAPI checks each upload before measuring the audio.';
+ try{
+ if(file.size>8388608)throw Error('Maximum upload size is 8 MiB.');
+ const response=await fetch('/analyze',{method:'POST',body:file});
+ const r=await response.json();if(id!==run)return;
+ el('response').textContent=response.ok?'FastAPI measured the signal and returned the peak envelope.':
+   response.status===422?'FastAPI rejected the recording during validation. Look for a warning in the logs.':'The server could not analyze this recording.';
+ if(!response.ok)throw Error('HTTP '+response.status+' · '+r.detail+' · Request '+r.request_id);
+ show(r);el('status').textContent=r.silent?'Digital silence':r.full_scale_samples?'Possible clipping':'Analyzed';
+ el('note').textContent='HTTP '+response.status+' · Peak envelope from 0 to '+r.duration_seconds+' s · Request '+r.request_id;
+ }catch(e){if(id===run){el('status').textContent='Could not analyze';el('note').textContent=e.message}}
+}
+el('open').onclick=()=>el('pick').click();
+el('invalid').onclick=()=>send(new Blob(['invalid header'],{type:'audio/wav'}),'Invalid WAV · Test file');
+el('pick').onchange=e=>{const f=e.target.files[0];if(f)send(f,f.name);e.target.value=''};
+document.ondragover=e=>e.preventDefault();
+document.ondrop=e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)send(f,f.name)};
+el('demo').onclick=()=>{
+ const n=32000,v=new DataView(new ArrayBuffer(44+n*2));
+ function tag(offset,s){[...s].forEach((c,i)=>v.setUint8(offset+i,c.charCodeAt(0)))}
+ tag(0,'RIFF');tag(8,'WAVEfmt ');tag(36,'data');
+ for(const [o,x] of [[4,36+n*2],[16,16],[24,16000],[28,32000],[40,n*2]])v.setUint32(o,x,true);
+ for(const [o,x] of [[20,1],[22,1],[32,2],[34,16]])v.setUint16(o,x,true);
+ for(let i=0;i<n;i++){const t=i/16000;v.setInt16(44+i*2,30000*Math.sin(880*Math.PI*t)*(.55+.45*Math.sin(5*Math.PI*t)),true)}
+ send(new Blob([v],{type:'audio/wav'}),'440 Hz · Test tone');
+};
+show();
+</script>
+</html>

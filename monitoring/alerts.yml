@@ -1,0 +1,10 @@
+groups:
+  - name: availability
+    rules:
+      - alert: HearSafeDown
+        expr: up{job="hearsafe"} == 0
+        for: 20s
+        labels:
+          severity: critical
+        annotations:
+          summary: Prometheus cannot scrape the audio service

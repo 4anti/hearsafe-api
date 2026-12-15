@@ -1,0 +1,24 @@
+rule_files:
+  - alerts.yml
+evaluation_interval: 5s
+tests:
+  - interval: 5s
+    input_series:
+      - series: 'up{job="hearsafe", instance="api:8000"}'
+        values: '1 0 0 0 0 0 1'
+    alert_rule_test:
+      - eval_time: 20s
+        alertname: HearSafeDown
+        exp_alerts: []
+      - eval_time: 25s
+        alertname: HearSafeDown
+        exp_alerts:
+          - exp_labels:
+              job: hearsafe
+              instance: api:8000
+              severity: critical
+            exp_annotations:
+              summary: Prometheus cannot scrape the audio service
+      - eval_time: 30s
+        alertname: HearSafeDown
+        exp_alerts: []

@@ -1,0 +1,13 @@
+local.file_match "audio" {
+  path_targets = [{"__path__" = "/logs/analysis.log", "job" = "hearsafe"}]
+  sync_period = "2s"
+}
+loki.source.file "audio" {
+  targets = local.file_match.audio.targets
+  forward_to = [loki.write.local.receiver]
+}
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

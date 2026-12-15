@@ -1,0 +1,16 @@
+[project]
+name = "hearsafe-api"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.168.1",
+    "numpy>=2.5.5",
+    "prometheus-client>=0.26.0",
+    "uvicorn>=0.57.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+]
