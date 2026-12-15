@@ -1,5 +1,7 @@
 # HearSafe WAV inspector
 
+This API is a companion to [HearSafe](https://github.com/4anti/HearSafe), the original desktop app for exploring WAV files and live microphone input.
+
 Inspect short 16-bit PCM recordings and follow an upload from HTTP response to metrics and structured logs. All audio processing happens in memory. Digital levels cannot measure the loudness reaching a person's ears.
 
 ## Start the full lab
