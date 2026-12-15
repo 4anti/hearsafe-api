@@ -35,6 +35,13 @@ def test_home_and_health():
     assert client.get("/health").json() == {"status": "ok"}
 
 
+def test_health_detects_bad_measurement(monkeypatch):
+    monkeypatch.setattr(main, "inspect_wav", lambda data: {"rms_dbfs": 0})
+    response = client.get("/health")
+    assert response.status_code == 503
+    assert response.json() == {"status": "degraded"}
+
+
 def test_tone():
     result = upload(recording(1)).json()
     assert result["duration_seconds"] == 1

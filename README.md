@@ -33,7 +33,7 @@ With uv installed, run `uv sync --locked`, `uv run pytest -q` and `uv run uvicor
 | Request | Result |
 | --- | --- |
 | GET / | Browser interface |
-| GET /health | JSON liveness response |
+| GET /health | Decode a known signal and check RMS. Returns 503 if the probe fails |
 | GET /metrics | Prometheus exposition format |
 | POST /analyze | Send raw WAV bytes, not multipart form data |
 
@@ -57,7 +57,7 @@ flowchart LR
   Grafana --> Loki
 ```
 
-Docker packages a single Uvicorn worker. Compose provides service names for internal connections. The shared log volume lets Alloy follow the application file without mounting the Docker socket. Prometheus reads counters and latency buckets every five seconds. The dashboard uses the 95th percentile of successful requests over two minutes. A quiet interval can have no percentile.
+Docker packages a single Uvicorn worker. Compose provides service names for internal connections. The shared log volume lets Alloy follow the application file without mounting the Docker socket. Prometheus reads counters and latency buckets every five seconds. The failed uploads panel counts HTTP 4xx and 5xx events in Loki over the selected time range. Each verification sends one additional invalid file and checks for its exact request ID in the warning stream. The dashboard uses the 95th percentile of successful requests over two minutes. A quiet interval can have no percentile.
 
 The workflow builds Python bytecode, runs tests, packages the image and checks a temporary Compose deployment. Only a successful push to main can publish the same image to GHCR with a commit SHA tag. This requires package write permission. The workflow does not deploy to a permanent host.
 

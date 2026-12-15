@@ -24,11 +24,13 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "legendFormat": ""
+          "legendFormat": "",
+          "instant": true,
+          "range": false
         }
       ],
       "gridPos": {
-        "w": 12,
+        "w": 8,
         "h": 4,
         "x": 0,
         "y": 0
@@ -50,13 +52,15 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "legendFormat": ""
+          "legendFormat": "",
+          "instant": true,
+          "range": false
         }
       ],
       "gridPos": {
-        "w": 12,
+        "w": 8,
         "h": 4,
-        "x": 12,
+        "x": 8,
         "y": 0
       }
     },
@@ -102,7 +106,7 @@
             "type": "prometheus",
             "uid": "metrics"
           },
-          "legendFormat": ""
+          "legendFormat": "P95 seconds"
         }
       ],
       "gridPos": {
@@ -163,6 +167,32 @@
         "x": 12,
         "y": 13
       }
+    },
+    {
+      "id": 7,
+      "title": "Failed uploads in selected range",
+      "type": "stat",
+      "datasource": {
+        "type": "loki",
+        "uid": "events"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 8,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "events"
+          },
+          "queryType": "instant",
+          "expr": "sum(count_over_time({job=\"hearsafe\"} | json | status=~\"[45]..\" [$__range])) or vector(0)"
+        }
+      ]
     }
   ]
 }

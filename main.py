@@ -73,6 +73,17 @@ def home():
 
 @app.get("/health")
 def health():
+    # Run a tiny known signal through the same decoder without counting an upload.
+    try:
+        probe = io.BytesIO()
+        with wave.open(probe, "wb") as wav:
+            wav.setparams((1, 2, 8000, 0, "NONE", ""))
+            wav.writeframes(struct.pack("<hh", 16384, -16384))
+        result = inspect_wav(probe.getvalue())
+        if result["rms_dbfs"] != -6.02:
+            raise ValueError("Unexpected probe level")
+    except Exception:
+        return JSONResponse({"status": "degraded"}, status_code=503)
     return {"status": "ok"}
 
 

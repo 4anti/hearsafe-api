@@ -9,8 +9,8 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           version: "0.10.2"
           python-version: "3.14"
@@ -27,12 +27,13 @@ jobs:
           export GRAFANA_PASSWORD="$(openssl rand -hex 20)"
           trap 'docker compose down -v' EXIT
           docker compose up -d --wait --wait-timeout 150
+          docker compose exec -T prometheus promtool check config /etc/prometheus/prometheus.yml
           uv run demo.py 4
           uv run verify_stack.py
       - name: Export verified image
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: docker save hearsafe:local | gzip > image.tar.gz
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         with:
           name: tested-image
@@ -46,7 +47,7 @@ jobs:
       packages: write
       contents: read
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8.0.2
         with:
           name: tested-image
       - name: Publish verified image

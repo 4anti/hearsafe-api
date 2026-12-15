@@ -1,5 +1,6 @@
 """Create repeatable test recordings or exercise a running server."""
 import io
+import json
 import os
 import sys
 import wave
@@ -23,11 +24,12 @@ def recording(seconds):
 if __name__ == "__main__":
     folder = Path(__file__).resolve().parent.parent / "lab-samples"
     folder.mkdir(exist_ok=True)
-    for seconds in (1, 10, 60):
+    durations = {f"tone-{n}s.wav": n for n in (1, 10, 60)}
+    for seconds in durations.values():
         (folder / f"tone-{seconds}s.wav").write_bytes(recording(seconds))
     (folder / "broken.wav").write_bytes(b"invalid header")
     for path in sorted(folder.glob("*.wav")):
-        if path.name not in {"tone-1s.wav", "tone-10s.wav", "tone-60s.wav", "broken.wav"}:
+        if path.name not in durations and path.name != "broken.wav":
             continue
         print(path.name)
         for _ in range(int(sys.argv[1]) if len(sys.argv) > 1 else 0):
@@ -36,7 +38,10 @@ if __name__ == "__main__":
                           headers={"Content-Type": "audio/wav"})
             try:
                 with urlopen(req, timeout=15) as response:
-                    print(response.status, response.read()[-45:])
+                    result = json.load(response)
+                    if path.name == "broken.wav" or result["duration_seconds"] != durations[path.name]:
+                        raise RuntimeError(f"Unexpected analysis for {path.name}")
+                    print(response.status, result["request_id"])
             except HTTPError as error:
                 if path.name != "broken.wav" or error.code != 422:
                     raise
