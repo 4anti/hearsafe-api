@@ -20,7 +20,7 @@ services:
     volumes: ["events:/tmp/loki"]
   alloy:
     image: grafana/alloy:v1.10.2
-    command: ["run", "--storage.path=/var/lib/alloy/data", "/etc/alloy/config.alloy"]
+    command: ["run", "--server.http.listen-addr=0.0.0.0:12345", "--storage.path=/var/lib/alloy/data", "/etc/alloy/config.alloy"]
     volumes:
       - ./monitoring/config.alloy:/etc/alloy/config.alloy:ro
       - audio-logs:/logs:ro
@@ -29,10 +29,24 @@ services:
   grafana:
     image: grafana/grafana:12.1.0
     ports: ["127.0.0.1:${GRAFANA_PORT:-3000}:3000"]
+    # Generate a private admin password at startup for the local viewer demo.
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        if [ -z "$$GF_SECURITY_ADMIN_PASSWORD" ]; then
+          GF_SECURITY_ADMIN_PASSWORD="$$(cat /proc/sys/kernel/random/uuid)"
+          export GF_SECURITY_ADMIN_PASSWORD
+        fi
+        exec /run.sh
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3000/api/dashboards/uid/hearsafe"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
     environment:
       GF_AUTH_ANONYMOUS_ENABLED: "true"
       GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?Set a private Grafana password first}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-}
       GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /dashboards/audio.json
     volumes:
       - ./monitoring/provisioning:/etc/grafana/provisioning:ro
