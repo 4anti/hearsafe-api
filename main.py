@@ -1,4 +1,7 @@
 """Inspect short recordings without saving the uploaded audio."""
+import asyncio
+from collections import Counter as Counts, deque
+from urllib.request import urlopen
 import io
 import os
 import json
@@ -18,7 +21,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 from starlette.concurrency import run_in_threadpool
 
-app = FastAPI(openapi_url=None)
+app = FastAPI(title="HearSafe", redoc_url=None)
 log = logging.getLogger("hearsafe")
 log.setLevel(logging.INFO)
 log.propagate = False
@@ -27,6 +30,7 @@ if os.getenv("LOG_FILE"):
     log.addHandler(RotatingFileHandler(os.environ["LOG_FILE"], maxBytes=2000000, backupCount=2))
 LIMIT = 8 * 1024 * 1024
 requests = Counter("hearsafe_requests", "Analysis attempts by HTTP status", ["status"])
+requests.labels("500")  # Provide a zero baseline before the first server error.
 latency = Histogram("hearsafe_analysis_seconds", "Successful analysis including upload",
                     buckets=(.001, .005, .01, .025, .05, .1, .25, .5, 1, 2, 5))
 
@@ -92,7 +96,47 @@ def metrics():
     return Response(generate_latest(), headers={"Content-Type": CONTENT_TYPE_LATEST})
 
 
-@app.post("/analyze")
+boot = time.monotonic()
+statuses = Counts()
+recent = deque(maxlen=100)
+
+
+@app.get("/activity")
+async def activity():
+    """Single-worker counters and successful analysis times in milliseconds."""
+    return dict(uptime=int(time.monotonic() - boot), statuses=dict(statuses), times=list(recent))
+
+
+def probe(url):
+    try:
+        with urlopen(url, timeout=1) as response:
+            if response.status != 200 or response.geturl() != url:
+                return False
+            if url.endswith("/api/health"):
+                return json.load(response).get("database") == "ok"
+            return True
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
+@app.get("/services")
+async def services(response: Response):
+    response.headers["Cache-Control"] = "no-store"
+    state = {"FastAPI": health() == {"status": "ok"}}
+    if os.getenv("GRAFANA_PORT"):
+        targets = {"Prometheus": "http://prometheus:9090/-/ready",
+                   "Grafana": "http://grafana:3000/api/health",
+                   "Loki": "http://loki:3100/ready",
+                   "Alloy": "http://alloy:12345/-/ready"}
+        results = await asyncio.gather(*(run_in_threadpool(probe, url) for url in targets.values()))
+        state.update(zip(targets, results))
+        if state["Alloy"]:
+            state["Alloy"] = await run_in_threadpool(probe, "http://alloy:12345/-/healthy")
+    return state
+
+
+@app.post("/analyze", openapi_extra={"requestBody": {"required": True, "content": {
+    "audio/wav": {"schema": {"type": "string", "format": "binary"}}}}})
 async def analyze(request: Request):
     started = time.perf_counter()
     request_id = uuid.uuid4().hex[:12]
@@ -102,15 +146,20 @@ async def analyze(request: Request):
             if len(chunk) + len(data) > LIMIT:
                 raise HTTPException(413, "Maximum upload size is 8 MiB.")
             data.extend(chunk)
+        if request.headers.get("x-demo-delay") == "1":
+            await asyncio.sleep(0.8)
         body = await run_in_threadpool(inspect_wav, data)
         status, level, event = 200, "info", "analysis_complete"
-        latency.observe(time.perf_counter() - started)
+        elapsed = time.perf_counter() - started
+        recent.append(round(elapsed * 1000, 2))
+        latency.observe(elapsed)
     except HTTPException as exc:
         body = {"detail": exc.detail}
         status, level, event = exc.status_code, "warning", "upload_rejected"
     except Exception as exc:
         body = {"detail": "Analysis failed unexpectedly."}
         status, level, event = 500, "error", type(exc).__name__
+    statuses[status] += 1
     requests.labels(str(status)).inc()
     log.log(getattr(logging, level.upper()), json.dumps(dict(
         level=level, event=event, status=status, request_id=request_id,

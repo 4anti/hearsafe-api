@@ -8,3 +8,16 @@ groups:
           severity: critical
         annotations:
           summary: Prometheus cannot scrape the audio service
+      - alert: HearSafeSlow
+        expr: histogram_quantile(0.95, sum by (le) (rate(hearsafe_analysis_seconds_bucket[1m]))) > 0.5
+        for: 15s
+        labels:
+          severity: warning
+        annotations:
+          summary: Successful analysis P95 exceeds 500 ms
+      - alert: HearSafeServerErrors
+        expr: increase(hearsafe_requests_total{status=~"5.."}[2m]) > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: Analysis returned a server error

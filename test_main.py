@@ -95,3 +95,26 @@ def test_error(monkeypatch, caplog):
     assert '"level": "error"' in caplog.text
 
 
+
+
+def test_activity_counts_and_privacy():
+    before = client.get("/activity").json()["statuses"]
+    upload(recording(1))
+    upload(b"invalid")
+    data = client.get("/activity").json()
+    for code in ("200", "422"):
+        assert data["statuses"][code] == before.get(code, 0) + 1
+    assert 0 < len(data["times"]) <= 100
+    assert set(data) == {"uptime", "statuses", "times"}
+
+
+def test_service_status_without_compose(monkeypatch):
+    monkeypatch.delenv("GRAFANA_PORT", raising=False)
+    assert client.get("/services").json() == {"FastAPI": True}
+
+
+def test_reports_unavailable_dependency(monkeypatch):
+    monkeypatch.setenv("GRAFANA_PORT", "3000")
+    monkeypatch.setattr(main, "probe", lambda url: "loki" not in url)
+    assert client.get("/services").json() == {
+        "FastAPI": True, "Prometheus": True, "Grafana": True, "Alloy": True, "Loki": False}
