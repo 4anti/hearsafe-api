@@ -1,115 +1,518 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HearSafe · WAV inspector</title>
+<title>HearSafe · Audio lab</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f4f5ef;color:#182a29;font:16px/1.5 system-ui,sans-serif}
-main,header{max-width:990px;margin:auto;padding:0 24px}
-header,section,.row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
-header{padding-block:22px;border-bottom:1px solid #ced6cd}strong{font-size:21px;letter-spacing:-1px}
-small,.mono,button{font:600 12px/1.6 ui-monospace,Consolas,monospace;letter-spacing:.04em}
-small{color:#37655b}h1{font-size:clamp(36px,6vw,64px);letter-spacing:-.06em;line-height:1.1;margin:40px 0 10px}
-p{margin:0 0 22px;color:#465f57}button{cursor:pointer;border:1px solid #26453d;border-radius:8px;background:transparent;padding:12px 18px;color:inherit;font-size:14px}
-button:first-child{background:#cefc70;color:#183126;border-color:#cefc70}button:hover{filter:brightness(.9);text-decoration:underline}
-article{background:#132f2c;color:#f3f5e9;padding:24px;border-radius:18px;margin-top:26px}
-canvas{width:100%;height:190px;display:block;margin:15px 0}
-#results{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:#ccd6ce;border:1px solid #ccd6ce;border-radius:14px;overflow:hidden;margin:18px 0}
-#results div{padding:16px;background:#fff}b{display:block;font-size:clamp(18px,3vw,26px);letter-spacing:-.04em}
-#status{color:#cefc70}#demo,#invalid{border-color:#728f85}footer{margin-bottom:30px}
-nav,nav span:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px}
-a,summary{color:#23594f;font-size:14px;font-weight:600;text-underline-offset:4px;cursor:pointer}
-summary:hover{text-decoration:underline}
-.row{gap:8px}button{font-size:13px;padding:10px 13px}
+*{box-sizing:border-box}
+:root{--ink:#12332f;--muted:#526c64;--line:#d7e0d9;--lime:#cbfa78;--accent:#08775f}
+body{margin:0;background:#f3f6f1;color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main,header{max-width:1190px;padding:0 28px;margin:auto}
+header,nav,nav span:not([hidden]),.row,.brand,.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row{justify-content:space-between}
+header{padding-block:20px;border-bottom:1px solid var(--line)}
+.brand{font-weight:780;font-size:23px;letter-spacing:-1px;gap:9px}
+nav,nav span:not([hidden]){gap:18px}
+a,summary{color:#216352;font-weight:600;font-size:14px;text-decoration:none;cursor:pointer}
+a:hover,summary:hover{text-decoration:underline}
+h1,h2,p{margin:0}
+h1{font-size:clamp(30px,4vw,45px);letter-spacing:-.055em;line-height:1.2}
+h2{font-size:21px;letter-spacing:-.035em}
+p,small,label{color:var(--muted)}
+small,label{font-size:13px}
+.intro{padding:30px 0 22px}
+.intro p{margin-top:6px}
+.grid{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(320px,1fr);gap:20px}
+.card{background:white;border:1px solid var(--line);border-radius:18px;overflow:hidden;min-width:0}
+.scope{background:linear-gradient(120deg,#103b35,#0b2728);padding:20px 22px;color:white}
+.mono,code,.value{font:500 13px/1.5 Consolas,monospace}
 #file,#note{overflow-wrap:anywhere;max-width:100%}
-#note{margin-bottom:12px;font-size:15px}
-details{border-block:1px solid #ced6cd;padding:12px 0;margin-bottom:12px}
-ol{font-size:15px;color:#385650;padding-left:22px;margin:10px 0 0}
+#status{color:var(--lime)}
+canvas{width:100%;height:164px;display:block;margin:12px 0 5px}
+.axis{color:#aacac0;font-size:11px;margin-bottom:16px}
+button,select{border:1px solid #c4d3cb;background:white;color:var(--ink);border-radius:9px;padding:10px 13px;font:600 14px/1.4 system-ui;cursor:pointer}
+button:hover,select:hover{filter:brightness(.94)}
+button:disabled,select:disabled{opacity:.6;cursor:default}
+:focus-visible{outline:3px solid #ec984c;outline-offset:3px}
+.actions{gap:8px}
+.scope .actions button{background:#ffffff0a;border-color:#ffffff4d;color:white}
+#open{background:var(--lime);color:#12332f;border-color:transparent}
+#results,.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding:18px 22px}
+b{display:block;font-size:19px;font-weight:650;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+#note{margin:0 22px 18px;font-size:13px}
+aside{padding:21px;display:flex;flex-direction:column;gap:15px}
+aside p{font-size:14px}
+label{display:block;font-weight:600}
+select{display:block;width:100%;margin-top:5px}
+.settings{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#start{width:100%;background:var(--ink);color:white;padding:13px}
+#start.running{background:#9b4223}
+progress{accent-color:var(--accent);width:100%;height:9px;display:block;margin:7px 0}
+#progressText{font-size:13px}
+.stats{padding:0;gap:8px}
+.stats b{font-size:23px}
+.good{color:var(--accent)}.bad{color:#aa421e}
+.history{margin:20px 0}
+.history>.row{padding:16px 22px}
+.history button{padding:7px 11px;font-size:13px}
+.scroll{overflow:auto;max-height:340px}
+table{border-collapse:collapse;text-align:left;width:100%;font-size:14px;white-space:nowrap}
+th,td{padding:10px 22px;border-top:1px solid var(--line)}
+th{position:sticky;top:0;background:#f6f9f6;color:var(--muted);font-size:12px}
+td{font-variant-numeric:tabular-nums}
+#empty{text-align:center;padding:22px}
+details{padding:12px 0;border-top:1px solid var(--line)}
+footer{margin-bottom:36px}
 li{margin:6px 0}
 @media(prefers-reduced-motion:no-preference){
- @keyframes reveal{from{opacity:0;transform:translateY(4px)}}
- details[open] li,#note:not(:empty){animation:reveal .24s ease-out backwards}
- li:nth-child(2){animation-delay:.09s}li:nth-child(3){animation-delay:.18s}
+ @keyframes appear{from{opacity:0;transform:translateY(-4px)}}
+ tbody tr:first-child,details[open] ol{animation:appear .24s ease-out}
 }
-@media(max-width:600px){#results{grid-template-columns:repeat(2,1fr)}article{padding:16px}canvas{height:135px}}
+@media(max-width:920px){.grid{grid-template-columns:1fr}main,header{padding-inline:16px}}
+@media(max-width:580px){
+ #results{grid-template-columns:repeat(2,1fr)}
+ .scope,aside{padding:16px}
+ nav,nav span:not([hidden]){gap:10px}
+ nav a{font-size:12px}
+ .actions button{padding:9px;font-size:12px}
+ td,th{padding:9px}
+ canvas{height:120px}
+ .stats b{font-size:19px}
+}
+html{scroll-padding-top:18px}
+.dark{--ink:#edf9ed;--muted:#abc5bf;--line:#34504c;--accent:#92ebbd;background:#091c1b;color-scheme:dark}
+.dark :is(.card,button,select,th,dialog){background:#15302d;color:var(--ink)}
+.dark a,.dark summary{color:var(--accent)}
+.dark .bad{color:#ffa786}
+.dark #start:not(.running),#guide{background:var(--lime);color:#12332f;border-color:transparent}
+.panel{padding:22px;margin-top:20px}
+#overview{padding:26px;background:radial-gradient(ellipse at top right,#21594d,transparent 65%),#0d302e;color:white;border-radius:20px}
+#overview p,#overview small{color:#c3d9d4}
+#overview p{margin:8px 0 18px}
+#overview .mono{color:var(--lime)}
+#overview a{color:white}
+#chart{height:90px;width:100%;display:block}
+#overview>div{min-width:0}
+#kpis{display:grid;grid-template-columns:repeat(6,1fr);padding:18px 0;border-bottom:1px solid var(--line);gap:12px}
+#kpis b{display:block;font-size:clamp(17px,2vw,24px);font-variant-numeric:tabular-nums}
+#services,.tabs{padding:15px 0}
+#events,#checks{max-height:240px;overflow:auto;padding:0;list-style:none;font-size:14px}
+#events li,#checks li{border-bottom:1px solid var(--line);padding:7px 0}
+#jobState{margin-top:12px;font-weight:600}
+#stop{position:fixed;bottom:18px;right:18px;z-index:4;background:#973519;color:white}
+#scenarioInfo{margin:12px 0;min-height:44px}
+dialog{color:var(--ink);border:1px solid var(--line);border-radius:16px;width:min(92%,600px)}
+dialog::backdrop{background:#06181599}
+pre{max-height:50vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:800px){#kpis{grid-template-columns:repeat(3,1fr)}.panel,#overview{padding:16px}}
+@media(max-width:420px){#kpis{grid-template-columns:1fr 1fr}}
 </style>
-<header><strong>▥ &nbsp;HearSafe</strong>
+<style id="traceStyle">
+#monitor{grid-template-columns:minmax(0,2.25fr) minmax(265px,1fr)}
+#trace{background:radial-gradient(ellipse at 42% 48%,#163939,transparent 70%),#081a20;color:#f0faf8;border:1px solid #294447}
+#trace small{color:#afc6c9}
+#trace button{font-size:12px;background:#143136;color:#dff5f1;border:1px solid #37575c;padding:7px 11px}
+#trace button:hover{border-color:#bafa82}
+#flow{background:radial-gradient(#9cd6d520 1px,transparent 1px) 0 0/15px 15px;margin:14px 0;border-block:1px solid #ffffff15;padding:6px 0}
+#flow svg{width:100%;display:block}
+#flow text{font:600 14px system-ui;fill:#f3ffff;text-anchor:middle}
+#flow .lane{font:600 11px monospace;letter-spacing:2px}
+#flow .wire{fill:none;stroke-width:2}
+#flow .station rect{fill:#11292f;stroke:#36545e}
+#traceInfo{font:13px/1.6 Consolas,monospace;color:var(--signal);overflow-wrap:anywhere}
+#trace{--signal:#c4f786}
+#trace small{display:block;margin-top:8px}
+@media(max-width:960px){#monitor{grid-template-columns:1fr}}
+@media(max-width:600px){#trace{padding:13px}#flow text{font-size:19px}#flow .lane{font-size:16px}}
+</style>
+</head>
+<body>
+<header>
+<div class="brand"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#12332f"/><path d="M7 16v3m5-8v13m5-18v22m5-16v10m5-7v4" stroke="#cbfa78" stroke-width="2.6" stroke-linecap="round"/></svg>HearSafe</div>
 <nav aria-label="Service tools">
 <span hidden data-monitor>
-<a href="http://127.0.0.1:GRAFANA_PORT/d/hearsafe" target="_blank" rel="noreferrer">Grafana dashboard ↗</a>
+<a href="http://127.0.0.1:GRAFANA_PORT/d/hearsafe" target="_blank" rel="noreferrer">Grafana ↗</a>
 <a href="http://127.0.0.1:9090/alerts" target="_blank" rel="noreferrer">Alerts ↗</a>
 </span>
 <a href="/health" target="_blank" rel="noreferrer">Health ↗</a>
 <a href="/metrics" target="_blank" rel="noreferrer">Metrics ↗</a>
-</nav>
+<a href="/docs" target="_blank" rel="noreferrer">Swagger ↗</a>
+<a href="https://github.com/4anti/hearsafe-api" target="_blank" rel="noreferrer">GitHub ↗</a>
+<button id="theme">Dark mode</button></nav>
 </header>
 <main>
-<h1>Inspect a recording</h1>
-<p>Check signal levels, silence and possible clipping. Audio is processed in memory.</p>
-<article>
-<section><span class="mono" id="file">PEAK ENVELOPE</span><span class="mono" id="status" role="status">Ready</span></section>
-<canvas width="1200" height="250" aria-label="Absolute peak amplitude by time window"></canvas>
-<section><div class="row"><button id="open">Choose WAV ↑</button><button id="demo">Try a test tone</button><button id="invalid">Try invalid file</button></div>
-<span class="mono">16-bit PCM · Mono / stereo · 8 MiB max</span></section>
+<nav class="tabs"><a href="#overview">Overview</a><a href="#audio">Audio lab</a><a href="#scenarios">Scenarios</a><a href="#tests">Tests</a><a href="#monitor">Monitoring</a><a href="#history">History</a></nav>
+<section class="grid" id="overview">
+<div><div class="mono">HEARSAFE &nbsp; / &nbsp; LIVE LAB</div>
+<h1>Audio analysis &amp; monitoring</h1>
+<p>Follow a recording from upload to response, then watch the service recover from a burst of invalid files.</p>
+<div class="actions"><button id="guide" data-run>▶ Start guided demo</button><a href="#scenarios">Explore scenarios ↓</a></div></div>
+<div><div class="row"><b>Request activity</b><span id="live" class="mono">Connecting</span></div>
+<svg id="chart" viewBox="0 0 300 90" preserveAspectRatio="none" role="img" aria-label="Completed uploads per second, last minute"><path d="M0 20H300M0 50H300M0 80H300" stroke="#ffffff33"/><path id="line" fill="none" stroke="#cbfa78" stroke-width="2"/></svg>
+<small id="codes">Waiting for API counters</small></div></section>
+<div id="kpis"></div>
+<div class="row"><div id="services" class="actions" aria-live="polite">Checking services…</div>
+<div class="actions"><small id="checked"></small><button id="recheck">↻ Check again</button></div></div>
+<details><summary>What did we check?</summary>
+<p>FastAPI decodes a known WAV and verifies its RMS level.</p>
+<p hidden data-monitor>Prometheus /-/ready · Grafana /api/health with database OK · Loki /ready · Alloy /-/ready and /-/healthy. Each HTTP probe has a one-second timeout.</p>
+<p>These checks test readiness. To verify a specific upload reached monitoring, look up its request ID in Grafana.</p></details>
+<small>API totals since startup · Mean and P95 use the latest 100 successful uploads. Readiness checks refresh every 10 seconds.</small>
+<button hidden id="stop">■ Stop scenario</button>
+<section class="card panel" id="session" hidden>
+<div class="row"><h2 id="jobTitle"></h2><button id="report" disabled>Download report ↓</button></div>
+<div id="jobState" role="status"></div><progress id="done" aria-label="Scenario progress"></progress><p id="compare"></p>
+<ul id="checks"></ul></section>
+<div class="intro" id="audio"><h2>Audio lab</h2><p>Inspect a WAV file or test the API with synthetic recordings.</p></div>
+<div class="grid">
+<section class="card">
+<div class="scope">
+<div class="row mono"><span id="file">440 Hz · Sample preview</span><span id="status" role="status">Ready</span></div>
+<canvas width="1200" height="250" aria-label="Peak amplitude over time"></canvas>
+<div class="row mono axis"><span>0 s</span><span>PEAK ENVELOPE</span><span id="end">2 s</span></div>
+<div class="actions"><button id="open">Choose WAV ↑</button><button id="demo">Try a test tone</button><button id="invalid">Try invalid file</button></div>
 <input type="file" id="pick" accept=".wav" hidden>
-</article>
+</div>
 <div id="results"></div>
-<footer><p id="note" aria-live="polite">Drop a WAV file onto this page or try the built-in 440 Hz tone.</p>
-<details><summary>What happens after an upload?</summary>
-<ol>
-<li id="response">FastAPI checks the WAV header and measures the signal if the recording is valid.</li>
-<li>The API counts the HTTP response and writes a JSON log with a request ID.</li>
-<li hidden data-monitor>Prometheus reads the counters every 5 seconds. Alloy sends logs to Loki. Open Grafana to see both, allowing a few seconds for updates.</li>
-</ol></details>
-<small>Levels are relative to digital full scale. They do not measure sound pressure or hearing risk.</small></footer>
+<p id="note">Drop a 16-bit PCM WAV here · Mono or stereo · Up to 8 MiB</p>
+</section>
+<aside class="card">
+<h2>Traffic generator</h2>
+<p>Send randomized samples to the local API. Mixed runs include intentionally invalid files to test warning logs.</p>
+<label>Test profile<select id="profile">
+<option value="mixed">Mixed · 20% invalid</option><option value="valid">Valid audio only</option><option value="edge">Silence &amp; clipping</option><option value="invalid">Invalid files only</option>
+</select></label>
+<div class="settings">
+<label>Requests<select id="count"><option>10</option><option selected>30</option><option>60</option><option>100</option></select></label>
+<label>Delay<select id="delay"><option value="500">0.5 seconds</option><option selected value="1000">1 second</option><option value="2000">2 seconds</option><option value="5000">5 seconds</option></select></label>
+</div>
+<button id="start">▶ Start run</button>
+<div><div class="row"><span id="progressText">Ready to run</span><small id="fraction">0 / 30</small></div><progress id="progress" value="0" max="30" aria-label="Run progress"></progress></div>
+<div class="stats"><div><small>Expected</small><b class="good" id="pass">0</b></div><div><small>Unexpected</small><b class="bad" id="fail">0</b></div><div><small>Mean time</small><b id="mean">—</b></div></div>
+<small>Expected responses include 422 for invalid files. Timing includes the browser round trip.</small>
+</aside>
+</div>
+<div class="grid">
+<section class="card panel" id="scenarios"><h2>Scenario simulator</h2>
+<label>Choose a workload<select id="scenario"></select></label><p id="scenarioInfo"></p>
+<button data-run id="launch">▶ Run scenario</button></section>
+<section class="card panel" id="tests"><h2>Automated API checks</h2>
+<p>Check health, metrics, WAV decoding, channel count, signal extremes and file limits. Expected rejections count as passes.</p><br>
+<button data-run id="suite">Run all tests</button></section></div>
+<div class="grid" id="monitor"><section class="card panel" id="trace">
+<div class="row"><h2>Request lifecycle</h2><div class="actions"><button id="traceOk" data-run>Play WAV</button><button id="traceBad" data-run>Reject file</button></div></div>
+<div id="flow"></div>
+<div id="traceInfo" role="status">Ready · Choose a sample to trace its path</div>
+<small id="traceNote">Illustrated data flow · Prometheus pulls metrics every 5s. Check Grafana for actual log delivery.</small>
+</section>
+<section class="card panel"><h2>Incident timeline</h2><ul id="events"><li>Waiting for activity in this tab.</li></ul></section></div>
+<dialog id="detail"><div class="row"><h2>API response</h2><button id="closeDetail">Close</button></div><pre id="payload"></pre><button data-run id="retry">Retry request</button></dialog>
+<section id="history" class="card history">
+<div class="row"><h2>Request history</h2><div class="actions"><button id="json">Export JSON ↓</button><button id="save" disabled>Export CSV ↓</button><button id="clear" disabled>Clear</button></div></div>
+<div class="scroll"><table><thead><tr><th>Time</th><th>Sample</th><th>HTTP</th><th>Result</th><th>Time (ms)</th><th>Request ID</th><th>Response</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p id="empty">Run a test to see responses here. The latest 100 stay in this tab.</p>
+</section>
+<footer><details><summary>What happens after an upload?</summary>
+<ol><li>FastAPI validates the WAV and measures the signal in memory.</li>
+<li>Each analysis attempt updates a counter and writes a JSON log with a request ID.</li>
+<li hidden data-monitor>Prometheus scrapes every five seconds. Alloy sends the logs to Loki. Use the request ID to find an event in Grafana.</li></ol></details>
+<small>Digital levels indicate signal strength relative to full scale. They cannot establish hearing safety.</small></footer>
 </main>
 <script>
-const el=id=>document.getElementById(id), ctx=document.querySelector('canvas').getContext('2d');
-function draw(a){
- ctx.clearRect(0,0,1200,250);
- ctx.fillStyle='#294941';
- for(let i=0;i<=1200;i+=60)ctx.fillRect(i,0,1,250);
- for(let i=5;i<=245;i+=60)ctx.fillRect(0,i,1200,1);
- ctx.fillStyle='#cefc70';
- a.forEach((v,i)=>ctx.fillRect(i*1200/a.length,124-v*120,Math.max(1,1200/a.length-3),2+v*240))
+const el = id => document.getElementById(id);
+const ctx = document.querySelector('canvas').getContext('2d');
+const choose = items => items[Math.floor(Math.random() * items.length)];
+const historyRows = [];
+let running = false;
+let busy = false;
+let timer;
+let controller;
+
+function draw(peaks) {
+  ctx.clearRect(0,0,1200,250);
+  ctx.fillStyle = '#ffffff15';
+  for (let x=0; x<1200; x+=60) ctx.fillRect(x,0,1,250);
+  for (let y=5; y<=245; y+=60) ctx.fillRect(0,y,1200,1);
+  peaks.forEach((v,i) => {
+    ctx.fillStyle = v >= .99996 ? '#ffac70' : '#cbfa78';
+    ctx.fillRect(i*1200/peaks.length,124-v*120,Math.max(1,1200/peaks.length-3),2+v*240);
+  });
 }
-function show(r){
- const db=v=>v===null?'−∞ dBFS':v+' dBFS';
- const values=r?[r.duration_seconds+' s',r.sample_rate_hz+' Hz',r.channels===1?'Mono':'Stereo',db(r.peak_dbfs),db(r.rms_dbfs),r.full_scale_samples]:[];
- el('results').replaceChildren(...['Duration','Sample rate','Channels','Peak','RMS','Full-scale samples'].map((title,i)=>{
- const d=document.createElement('div'),s=document.createElement('small'),b=document.createElement('b');
- s.textContent=title;b.textContent=values[i]??'—';d.append(s,b);return d}));
- draw(r?.envelope||[]);
+
+function show(result) {
+  const db = value => value === null ? '−∞ dBFS' : value+' dBFS';
+  const values = result ? [result.duration_seconds+' s',result.sample_rate_hz+' Hz',
+    result.channels===1?'Mono':'Stereo',db(result.peak_dbfs),db(result.rms_dbfs),result.full_scale_samples] : [];
+  const labels = ['Duration','Sample rate','Channels','Peak','RMS','Full-scale samples'];
+  el('results').replaceChildren(...labels.map((title,i) => {
+    const cell = document.createElement('div');
+    const label = document.createElement('small');
+    const value = document.createElement('b');
+    label.textContent = title;
+    value.textContent = values[i] ?? '—';
+    cell.append(label,value);
+    return cell;
+  }));
+  draw(result?.envelope || []);
+  el('end').textContent = values[0] || '—';
 }
-let run=0;
-async function send(file,name){
- const id=++run;show();el('file').textContent=name;el('status').textContent='Reading…';el('note').textContent='';
- el('response').textContent='FastAPI checks each upload before measuring the audio.';
- try{
- if(file.size>8388608)throw Error('Maximum upload size is 8 MiB.');
- const response=await fetch('/analyze',{method:'POST',body:file});
- const r=await response.json();if(id!==run)return;
- el('response').textContent=response.ok?'FastAPI measured the signal and returned the peak envelope.':
-   response.status===422?'FastAPI rejected the recording during validation. Look for a warning in the logs.':'The server could not analyze this recording.';
- if(!response.ok)throw Error('HTTP '+response.status+' · '+r.detail+' · Request '+r.request_id);
- show(r);el('status').textContent=r.silent?'Digital silence':r.full_scale_samples?'Possible clipping':'Analyzed';
- el('note').textContent='HTTP '+response.status+' · Peak envelope from 0 to '+r.duration_seconds+' s · Request '+r.request_id;
- }catch(e){if(id===run){el('status').textContent='Could not analyze';el('note').textContent=e.message}}
+
+function sample(kind, fixed=false, stereo=false) {
+  if (kind==='invalid') {
+    const bytes = choose(['bad header','RIFF','empty recording']);
+    return {file:new Blob([bytes]), name:'Invalid WAV', expected:422};
+  }
+  const rate = fixed ? 16000 : choose([8000,16000,22050,44100]);
+  const channels = stereo ? 2 : fixed ? 1 : choose([1,2]);
+  const seconds = fixed ? 2 : choose([.25,.5,1,2,3]);
+  const frequency = fixed ? 440 : 120+Math.floor(Math.random()*1080);
+  const frames = Math.round(seconds*rate);
+  const size = frames*channels*2;
+  const view = new DataView(new ArrayBuffer(44+size));
+  function tag(offset,s) {
+    [...s].forEach((c,i)=>view.setUint8(offset+i,c.charCodeAt(0)));
+  }
+  tag(0,'RIFF'); tag(8,'WAVEfmt '); tag(36,'data');
+  for (const [offset,value] of [[4,36+size],[16,16],[24,rate],[28,rate*channels*2],[40,size]])
+    view.setUint32(offset,value,true);
+  for (const [offset,value] of [[20,1],[22,channels],[32,channels*2],[34,16]])
+    view.setUint16(offset,value,true);
+  const preview = Array(160).fill(0);
+  for (let i=0; i<frames; i++) {
+    const t = i/rate;
+    const amplitude = kind==='silence' ? 0 : kind==='clipping' ? 60000 : 30000*(.55+.45*Math.sin(5*Math.PI*t));
+    const signal = amplitude*Math.sin(2*Math.PI*frequency*t);
+    const value = Math.trunc(Math.max(-32768,Math.min(32767,signal)));
+    const bucket = Math.floor(i*160/frames);
+    preview[bucket] = Math.max(preview[bucket],Math.abs(value)/32768);
+    view.setInt16(44+i*channels*2,value,true);
+    if (channels===2) view.setInt16(46+i*channels*2,value*.6,true);
+  }
+  const name = kind==='tone' ? frequency+' Hz tone' : kind==='clipping' ? 'Clipped tone' : 'Silence';
+  return {file:new Blob([view],{type:'audio/wav'}),name,expected:200,kind,rate,channels,frames,preview};
 }
+
+function record(name,status,result,ms,id,passed,input,data) {
+  const row = [new Date().toTimeString().slice(0,8),name,status,result,ms,id];
+  historyRows.unshift(row);
+  const tr = document.createElement('tr');
+  for (const value of row) tr.insertCell().textContent = value;
+  tr.cells[2].className = 'mono '+(status===200?'good':'bad');
+  tr.cells[3].className = passed?'good':'bad';
+  tr.cells[5].className = 'mono';
+  attachDetails(tr,input,data,passed);
+  el('rows').prepend(tr);
+  if (historyRows.length>100) {
+    historyRows.pop();
+    el('rows').lastChild.remove();
+  }
+  el('empty').hidden = true;
+  el('save').disabled = false;
+  el('clear').disabled = false;
+}
+
+function controls() {
+  for (const id of ['open','demo','invalid','profile','count','delay'])
+    el(id).disabled = running || busy || !!job;
+  el('start').disabled = !!job || (busy && !running);
+  document.querySelectorAll('[data-run]').forEach(b=>b.disabled=running||busy||!!job);
+  el('stop').hidden=!job;
+  el('start').textContent = running?'■ Stop run':'▶ Start run';
+  el('start').classList.toggle('running',running);
+}
+
+async function send(input) {
+  if (busy && !job) return;
+  const {file,name,expected,kind} = input;
+  if (file.size>8388608 && !input.oversize) {
+    el('note').textContent='File exceeds 8 MiB. Choose a smaller recording.';
+    return;
+  }
+  busy=true;
+  controls();
+  el('file').textContent=name;
+  el('status').textContent='Analyzing…';
+  const active=new AbortController();
+  controller=active;
+  const abort=()=>active.abort();
+  job?.signal.addEventListener('abort',abort);
+  const timeout=setTimeout(abort,15000);
+  const start=performance.now();
+  let data;
+  let status='—', id='—', result='Connection error', passed=false;
+  try {
+    const response=await fetch('/analyze',{method:'POST',body:file,headers:input.slow?{"X-Demo-Delay":"1"}:{},signal:active.signal});
+    status=response.status;
+    data=await response.json();
+    id=data.request_id;
+    passed=(expected===undefined ? response.ok : status===expected) && /^[a-f0-9]{12}$/.test(id);
+    if (response.ok && kind) {
+      passed = passed && data.sample_rate_hz===input.rate && data.channels===input.channels
+        && Math.abs(data.duration_seconds-input.frames/input.rate)<.000001
+        && data.silent===(kind==='silence') && (data.full_scale_samples>0)===(kind==='clipping');
+    }
+    if(kind==='silence') passed=passed && data.rms_dbfs===null;
+    if(input.slow) passed=passed && performance.now()-start>=790;
+    show(response.ok?data:null);
+    result=response.ok?(data.silent?'Digital silence':data.full_scale_samples?'Possible clipping':'Analyzed'):'Rejected';
+    if (!passed && expected) result='Unexpected response';
+    el('note').textContent='HTTP '+status+' · '+(data.detail || 'Analysis complete')+' · Request '+id;
+  } catch(error) {
+    show();
+    passed=false;
+    result=error.name==='AbortError'?((running||job&&!job.signal.aborted)?'Timeout':'Cancelled'):'Connection error';
+    el('note').textContent=result+' · Check the API and retry.';
+  } finally {
+    job?.signal.removeEventListener('abort',abort);
+    clearTimeout(timeout);
+    busy=false;
+    controller=null;
+    controls();
+  }
+  el('status').textContent=result;
+  const ms=Math.round((performance.now()-start)*10)/10;
+  record(name,status,result,ms,id,passed,input,data);
+  return {passed,ms,status,id};
+}
+
+function finish(message) {
+  running=false;
+  clearTimeout(timer);
+  controller?.abort();
+  el('progressText').textContent=message;
+  controls();
+}
+
+function startRun() {
+  if (running) return finish('Stopped');
+  const count=Number(el('count').value);
+  const delay=Number(el('delay').value);
+  const profile=el('profile').value;
+  const plan=Array.from({length:count},(_,i)=>{
+    if (profile==='invalid'||(profile==='mixed' && i%5===0)) return 'invalid';
+    return profile==='edge'?choose(['silence','clipping']):choose(['tone','tone','tone','silence','clipping']);
+  });
+  for (let i=count-1;i>0;i--) {
+    const j=Math.floor(Math.random()*(i+1));
+    [plan[i],plan[j]]=[plan[j],plan[i]];
+  }
+  let completed=0,pass=0,total=0;
+  running=true;
+  controls();
+  el('progress').max=count;
+  el('progressText').textContent='Running';
+  function update() {
+    el('fraction').textContent=completed+' / '+count;
+    el('progress').value=completed;
+    el('pass').textContent=pass;
+    el('fail').textContent=completed-pass;
+    el('mean').textContent=completed?(total/completed).toFixed(1)+' ms':'—';
+  }
+  async function next() {
+    const response=await send(sample(plan[completed]));
+    if (!running) return;
+    completed++;
+    if (response.passed) pass++;
+    total+=response.ms;
+    update();
+    if (completed===count) finish('Completed');
+    else timer=setTimeout(next,delay);
+  }
+  update();
+  next();
+}
+
+el('start').onclick=startRun;
+el('count').onchange=()=>{
+  if (!el('progress').value) el('fraction').textContent='0 / '+el('count').value;
+};
 el('open').onclick=()=>el('pick').click();
-el('invalid').onclick=()=>send(new Blob(['invalid header'],{type:'audio/wav'}),'Invalid WAV · Test file');
-el('pick').onchange=e=>{const f=e.target.files[0];if(f)send(f,f.name);e.target.value=''};
+el('demo').onclick=()=>send(sample('tone',true));
+el('invalid').onclick=()=>send(sample('invalid'));
+function upload(file) {
+  if (file && !running && !busy && !job) send({file,name:'Local WAV'});
+}
+el('pick').onchange=e=>{upload(e.target.files[0]);e.target.value=''};
 document.ondragover=e=>e.preventDefault();
-document.ondrop=e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)send(f,f.name)};
-el('demo').onclick=()=>{
- const n=32000,v=new DataView(new ArrayBuffer(44+n*2));
- function tag(offset,s){[...s].forEach((c,i)=>v.setUint8(offset+i,c.charCodeAt(0)))}
- tag(0,'RIFF');tag(8,'WAVEfmt ');tag(36,'data');
- for(const [o,x] of [[4,36+n*2],[16,16],[24,16000],[28,32000],[40,n*2]])v.setUint32(o,x,true);
- for(const [o,x] of [[20,1],[22,1],[32,2],[34,16]])v.setUint16(o,x,true);
- for(let i=0;i<n;i++){const t=i/16000;v.setInt16(44+i*2,30000*Math.sin(880*Math.PI*t)*(.55+.45*Math.sin(5*Math.PI*t)),true)}
- send(new Blob([v],{type:'audio/wav'}),'440 Hz · Test tone');
+document.ondrop=e=>{e.preventDefault();upload(e.dataTransfer.files[0])};
+el('clear').onclick=()=>{
+  resetDetails();
+  historyRows.length=0;
+  el('rows').replaceChildren();
+  el('empty').hidden=false;
+  el('save').disabled=el('clear').disabled=true;
+};
+el('save').onclick=()=>{
+  const csv=['time,sample,http,result,ms,request_id',...historyRows.map(row=>row.join(','))].join('\r\n');
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  link.download='hearsafe-requests.csv';
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000);
 };
 show();
+draw(sample('tone',true).preview);
+el('end').textContent='2 s';
 </script>
+<script id="traceScript">
+const traceBox=document.getElementById('trace');
+const flowBox=document.getElementById('flow');
+const icons={
+ Browser:'M-12 -9H12V9H-12Z M-12 -3H12 M-8 -6h1 M-4 -6h1',
+ FastAPI:'M2 -13L-10 2H-1L-3 13L10 -3H1Z',
+ Prometheus:'M-12 9H12 M-9 5V-2 M-3 5V-10 M3 5V-5 M9 5V-12',
+ Alloy:'M0 -12L12 9H-12Z M0 8L6 -1H-6Z',
+ Loki:'M-11 -8H-9 M-4 -8H11 M-11 0H-9 M-4 0H7 M-11 8H-9 M-4 8H11',
+ Grafana:'M-12 8A13 13 0 1 1 12 8 M-7 6L0 0L8 -6 M-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0'
+};
+const mint='#63e1d6',violet='#baa4ff',signal='var(--signal)';
+function drawFlow(){
+  const narrow=flowBox.clientWidth<510;
+  const stations=narrow?
+    [[74,45],[246,45],[79,189],[246,149],[246,246],[79,305]]:
+    [[56,130],[198,130],[413,56],[337,204],[479,204],[591,130]];
+  const routes=narrow?
+    ['M74 45H246','M246 45H169Q79 45 79 135V189','M79 189V305','M246 45V149','M246 149V246','M246 246V275Q246 305 216 305H79']:
+    ['M56 130H198','M198 130H244C291 130 258 56 311 56H413','M413 56H512Q541 56 541 93T591 130','M198 130H244C291 130 258 204 311 204H337','M337 204H479','M479 204H512Q541 204 541 167T591 130'];
+  const colors=[signal,mint,mint,violet,violet,violet];
+  const wires=routes.map((d,i)=>`<path class="wire" d="${d}" stroke="${colors[i]}" opacity=".52"/>
+    <path class="wire spark" d="${d}" pathLength="100" stroke="${colors[i]}" stroke-dasharray="9 100" stroke-linecap="round" opacity="0" style="filter:drop-shadow(0 0 4px ${colors[i]})"/>`).join('');
+  const nodes=Object.keys(icons).map((key,i)=>{
+    const color=[signal,signal,mint,violet,violet,'#ffbf72'][i];
+    const w=narrow?132:key==='Prometheus'?118:94;
+    return `<g transform="translate(${stations[i].join(' ')})"><g class="station">
+      <rect x="-${w/2}" y="-35" width="${w}" height="70" rx="14"/>
+      <path d="${icons[key]}" transform="translate(0 -10)" fill="none" stroke="${color}" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3"/>
+      <text y="23">${key}</text></g></g>`;
+  }).join('');
+  flowBox.innerHTML=`<svg viewBox="0 0 ${narrow?'320 355':'646 260'}" role="img" aria-label="Browser to FastAPI. Metrics via Prometheus and logs via Alloy and Loki reach Grafana.">
+  ${wires}<text class="lane" x="${narrow?78:410}" y="${narrow?131:122}" style="fill:${mint}">METRICS</text>
+  <text class="lane" x="${narrow?243:410}" y="${narrow?101:151}" style="fill:${violet}">LOGS</text>${nodes}</svg>`;
+}
+new ResizeObserver(drawFlow).observe(flowBox);
+drawFlow();
+function traceResponse(status,id,ms){
+  const accepted=status===200;
+  traceBox.style.setProperty('--signal',accepted?'#c4f786':'#ff967e');
+  document.getElementById('traceInfo').textContent=(typeof status==='number'?'HTTP '+status:'No response')+' · '+ms+' ms · '+id;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const offline=typeof status!=='number';
+  flowBox.querySelectorAll('.spark').forEach((path,i)=>{
+    path.getAnimations().forEach(a=>a.cancel());
+    if(offline && i>0)return;
+    path.animate([{strokeDashoffset:10,opacity:0},{opacity:1,offset:.2},{opacity:1,offset:.8},{strokeDashoffset:-100,opacity:0}],
+      {delay:[0,420,1050,420,850,1290][i],duration:[450,690,710,470,480,500][i]});
+  });
+  flowBox.querySelectorAll('.station').forEach((node,i)=>{
+    node.getAnimations().forEach(a=>a.cancel());
+    if(offline && i>0)return;
+    const color=getComputedStyle(node.querySelector('path')).stroke;
+    node.animate([{},{filter:'drop-shadow(0 0 7px '+color+')',transform:'scale(1.04)'},{}],
+      {delay:[0,210,820,630,1080,1520][i],duration:540});
+  });
+}
+</script>
+<script src="/lab.js"></script>
+</body>
 </html>

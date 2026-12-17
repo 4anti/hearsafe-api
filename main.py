@@ -101,6 +101,11 @@ statuses = Counts()
 recent = deque(maxlen=100)
 
 
+@app.get("/lab.js", include_in_schema=False)
+def javascript():
+    return Response(Path(__file__).with_name("lab.js").read_bytes(), media_type="text/javascript")
+
+
 @app.get("/activity")
 async def activity():
     """Single-worker counters and successful analysis times in milliseconds."""
