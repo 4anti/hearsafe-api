@@ -28,6 +28,7 @@ jobs:
           trap 'docker compose down -v' EXIT
           docker compose up -d --wait --wait-timeout 150
           docker compose exec -T prometheus promtool check config /etc/prometheus/prometheus.yml
+          docker run --rm -v "$PWD/monitoring:/rules:ro" --entrypoint promtool prom/prometheus:v3.5.0 test rules /rules/test-alert.yml
           uv run demo.py 4
           uv run verify_stack.py
       - name: Export verified image

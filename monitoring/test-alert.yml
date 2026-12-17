@@ -22,3 +22,29 @@ tests:
       - eval_time: 30s
         alertname: HearSafeDown
         exp_alerts: []
+  - interval: 5s
+    input_series:
+      - series: 'hearsafe_requests_total{status="500"}'
+        values: '0 0 1 1 1 1'
+      - series: 'hearsafe_analysis_seconds_bucket{le="0.5"}'
+        values: '0 0 0 0 0 0'
+      - series: 'hearsafe_analysis_seconds_bucket{le="1"}'
+        values: '0 1 2 3 4 5'
+      - series: 'hearsafe_analysis_seconds_bucket{le="+Inf"}'
+        values: '0 1 2 3 4 5'
+    alert_rule_test:
+      - eval_time: 15s
+        alertname: HearSafeServerErrors
+        exp_alerts:
+          - exp_labels:
+              status: "500"
+              severity: critical
+            exp_annotations:
+              summary: Analysis returned a server error
+      - eval_time: 25s
+        alertname: HearSafeSlow
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: Successful analysis P95 exceeds 500 ms
