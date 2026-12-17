@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HearSafe · Offline preview</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#12332f;--muted:#526c64;--line:#d7e0d9;--lime:#cbfa78;--accent:#08775f}
+body{margin:0;background:#f3f6f1;color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main,header{max-width:1190px;padding:0 28px;margin:auto}
+header,nav,nav span:not([hidden]),.row,.brand,.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row{justify-content:space-between}
+header{padding-block:20px;border-bottom:1px solid var(--line)}
+.brand{font-weight:780;font-size:23px;letter-spacing:-1px;gap:9px}
+nav,nav span:not([hidden]){gap:18px}
+a,summary{color:#216352;font-weight:600;font-size:14px;text-decoration:none;cursor:pointer}
+a:hover,summary:hover{text-decoration:underline}
+h1,h2,p{margin:0}
+h1{font-size:clamp(30px,4vw,45px);letter-spacing:-.055em;line-height:1.2}
+h2{font-size:21px;letter-spacing:-.035em}
+p,small,label{color:var(--muted)}
+small,label{font-size:13px}
+.intro{padding:30px 0 22px}
+.intro p{margin-top:6px}
+.grid{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(320px,1fr);gap:20px}
+.card{background:white;border:1px solid var(--line);border-radius:18px;overflow:hidden;min-width:0}
+.scope{background:linear-gradient(120deg,#103b35,#0b2728);padding:20px 22px;color:white}
+.mono,code,.value{font:500 13px/1.5 Consolas,monospace}
+#file,#note{overflow-wrap:anywhere;max-width:100%}
+#status{color:var(--lime)}
+canvas{width:100%;height:164px;display:block;margin:12px 0 5px}
+.axis{color:#aacac0;font-size:11px;margin-bottom:16px}
+button,select{border:1px solid #c4d3cb;background:white;color:var(--ink);border-radius:9px;padding:10px 13px;font:600 14px/1.4 system-ui;cursor:pointer}
+button:hover,select:hover{filter:brightness(.94)}
+button:disabled,select:disabled{opacity:.6;cursor:default}
+:focus-visible{outline:3px solid #ec984c;outline-offset:3px}
+.actions{gap:8px}
+.scope .actions button{background:#ffffff0a;border-color:#ffffff4d;color:white}
+#open{background:var(--lime);color:#12332f;border-color:transparent}
+#results,.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding:18px 22px}
+b{display:block;font-size:19px;font-weight:650;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+#note{margin:0 22px 18px;font-size:13px}
+aside{padding:21px;display:flex;flex-direction:column;gap:15px}
+aside p{font-size:14px}
+label{display:block;font-weight:600}
+select{display:block;width:100%;margin-top:5px}
+.settings{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#start{width:100%;background:var(--ink);color:white;padding:13px}
+#start.running{background:#9b4223}
+progress{accent-color:var(--accent);width:100%;height:9px;display:block;margin:7px 0}
+#progressText{font-size:13px}
+.stats{padding:0;gap:8px}
+.stats b{font-size:23px}
+.good{color:var(--accent)}.bad{color:#aa421e}
+.history{margin:20px 0}
+.history>.row{padding:16px 22px}
+.history button{padding:7px 11px;font-size:13px}
+.scroll{overflow:auto;max-height:340px}
+table{border-collapse:collapse;text-align:left;width:100%;font-size:14px;white-space:nowrap}
+th,td{padding:10px 22px;border-top:1px solid var(--line)}
+th{position:sticky;top:0;background:#f6f9f6;color:var(--muted);font-size:12px}
+td{font-variant-numeric:tabular-nums}
+#empty{text-align:center;padding:22px}
+details{padding:12px 0;border-top:1px solid var(--line)}
+footer{margin-bottom:36px}
+li{margin:6px 0}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes appear{from{opacity:0;transform:translateY(-4px)}}
+ tbody tr:first-child,details[open] ol{animation:appear .24s ease-out}
+}
+@media(max-width:920px){.grid{grid-template-columns:1fr}main,header{padding-inline:16px}}
+@media(max-width:580px){
+ #results{grid-template-columns:repeat(2,1fr)}
+ .scope,aside{padding:16px}
+ nav,nav span:not([hidden]){gap:10px}
+ nav a{font-size:12px}
+ .actions button{padding:9px;font-size:12px}
+ td,th{padding:9px}
+ canvas{height:120px}
+ .stats b{font-size:19px}
+}
+html{scroll-padding-top:18px}
+.dark{--ink:#edf9ed;--muted:#abc5bf;--line:#34504c;--accent:#92ebbd;background:#091c1b;color-scheme:dark}
+.dark :is(.card,button,select,th,dialog){background:#15302d;color:var(--ink)}
+.dark a,.dark summary{color:var(--accent)}
+.dark .bad{color:#ffa786}
+.dark #start:not(.running),#guide{background:var(--lime);color:#12332f;border-color:transparent}
+.panel{padding:22px;margin-top:20px}
+#overview{padding:26px;background:radial-gradient(ellipse at top right,#21594d,transparent 65%),#0d302e;color:white;border-radius:20px}
+#overview p,#overview small{color:#c3d9d4}
+#overview p{margin:8px 0 18px}
+#overview .mono{color:var(--lime)}
+#overview a{color:white}
+#chart{height:90px;width:100%;display:block}
+#overview>div{min-width:0}
+#kpis{display:grid;grid-template-columns:repeat(6,1fr);padding:18px 0;border-bottom:1px solid var(--line);gap:12px}
+#kpis b{display:block;font-size:clamp(17px,2vw,24px);font-variant-numeric:tabular-nums}
+#services,.tabs{padding:15px 0}
+#events,#checks{max-height:240px;overflow:auto;padding:0;list-style:none;font-size:14px}
+#events li,#checks li{border-bottom:1px solid var(--line);padding:7px 0}
+#jobState{margin-top:12px;font-weight:600}
+#stop{position:fixed;bottom:18px;right:18px;z-index:4;background:#973519;color:white}
+#scenarioInfo{margin:12px 0;min-height:44px}
+dialog{color:var(--ink);border:1px solid var(--line);border-radius:16px;width:min(92%,600px)}
+dialog::backdrop{background:#06181599}
+pre{max-height:50vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:800px){#kpis{grid-template-columns:repeat(3,1fr)}.panel,#overview{padding:16px}}
+@media(max-width:420px){#kpis{grid-template-columns:1fr 1fr}}
+</style>
+<style id="traceStyle">
+#monitor{grid-template-columns:minmax(0,2.25fr) minmax(265px,1fr)}
+#trace{background:radial-gradient(ellipse at 42% 48%,#163939,transparent 70%),#081a20;color:#f0faf8;border:1px solid #294447}
+#trace small{color:#afc6c9}
+#trace button{font-size:12px;background:#143136;color:#dff5f1;border:1px solid #37575c;padding:7px 11px}
+#trace button:hover{border-color:#bafa82}
+#flow{background:radial-gradient(#9cd6d520 1px,transparent 1px) 0 0/15px 15px;margin:14px 0;border-block:1px solid #ffffff15;padding:6px 0}
+#flow svg{width:100%;display:block}
+#flow text{font:600 14px system-ui;fill:#f3ffff;text-anchor:middle}
+#flow .lane{font:600 11px monospace;letter-spacing:2px}
+#flow .wire{fill:none;stroke-width:2}
+#flow .station rect{fill:#11292f;stroke:#36545e}
+#traceInfo{font:13px/1.6 Consolas,monospace;color:var(--signal);overflow-wrap:anywhere}
+#trace{--signal:#c4f786}
+#trace small{display:block;margin-top:8px}
+@media(max-width:960px){#monitor{grid-template-columns:1fr}}
+@media(max-width:600px){#trace{padding:13px}#flow text{font-size:19px}#flow .lane{font-size:16px}}
+</style>
+</head>
+<body class="dark"><main style="max-width:940px;padding-block:32px">
+<div class="mono" style="color:#cbfa78">HEARSAFE &nbsp; / &nbsp; OFFLINE SIMULATION</div>
+<h1 style="margin:12px 0">Follow a request</h1>
+<p>Try a valid WAV or reject a malformed file. All results are simulated in this tab.
+No uploads, API calls or monitoring services are running here.</p>
+<section class="card panel" id="trace">
+<div class="row"><h2>Request lifecycle</h2><div class="actions"><button id="traceOk" data-run>Play WAV</button><button id="traceBad" data-run>Reject file</button></div></div>
+<div id="flow"></div>
+<div id="traceInfo" role="status">Ready · Choose a sample to trace its path</div>
+<small id="traceNote">Illustrated data flow · Prometheus pulls metrics every 5s. Check Grafana for actual log delivery.</small>
+</section>
+<section class="card panel">
+<div class="row"><h2>Simulated traffic</h2><button id="auto">Run recovery demo</button></div>
+<p id="summary">Three rejections followed by six valid requests.</p>
+<ul id="events"></ul></section>
+<footer>For real measurements, run START.bat with Docker Desktop or follow the README.</footer>
+</main>
+<script id="traceScript">
+const traceBox=document.getElementById('trace');
+const flowBox=document.getElementById('flow');
+const icons={
+ Browser:'M-12 -9H12V9H-12Z M-12 -3H12 M-8 -6h1 M-4 -6h1',
+ FastAPI:'M2 -13L-10 2H-1L-3 13L10 -3H1Z',
+ Prometheus:'M-12 9H12 M-9 5V-2 M-3 5V-10 M3 5V-5 M9 5V-12',
+ Alloy:'M0 -12L12 9H-12Z M0 8L6 -1H-6Z',
+ Loki:'M-11 -8H-9 M-4 -8H11 M-11 0H-9 M-4 0H7 M-11 8H-9 M-4 8H11',
+ Grafana:'M-12 8A13 13 0 1 1 12 8 M-7 6L0 0L8 -6 M-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0'
+};
+const mint='#63e1d6',violet='#baa4ff',signal='var(--signal)';
+function drawFlow(){
+  const narrow=flowBox.clientWidth<510;
+  const stations=narrow?
+    [[74,45],[246,45],[79,189],[246,149],[246,246],[79,305]]:
+    [[56,130],[198,130],[413,56],[337,204],[479,204],[591,130]];
+  const routes=narrow?
+    ['M74 45H246','M246 45H169Q79 45 79 135V189','M79 189V305','M246 45V149','M246 149V246','M246 246V275Q246 305 216 305H79']:
+    ['M56 130H198','M198 130H244C291 130 258 56 311 56H413','M413 56H512Q541 56 541 93T591 130','M198 130H244C291 130 258 204 311 204H337','M337 204H479','M479 204H512Q541 204 541 167T591 130'];
+  const colors=[signal,mint,mint,violet,violet,violet];
+  const wires=routes.map((d,i)=>`<path class="wire" d="${d}" stroke="${colors[i]}" opacity=".52"/>
+    <path class="wire spark" d="${d}" pathLength="100" stroke="${colors[i]}" stroke-dasharray="9 100" stroke-linecap="round" opacity="0" style="filter:drop-shadow(0 0 4px ${colors[i]})"/>`).join('');
+  const nodes=Object.keys(icons).map((key,i)=>{
+    const color=[signal,signal,mint,violet,violet,'#ffbf72'][i];
+    const w=narrow?132:key==='Prometheus'?118:94;
+    return `<g transform="translate(${stations[i].join(' ')})"><g class="station">
+      <rect x="-${w/2}" y="-35" width="${w}" height="70" rx="14"/>
+      <path d="${icons[key]}" transform="translate(0 -10)" fill="none" stroke="${color}" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3"/>
+      <text y="23">${key}</text></g></g>`;
+  }).join('');
+  flowBox.innerHTML=`<svg viewBox="0 0 ${narrow?'320 355':'646 260'}" role="img" aria-label="Browser to FastAPI. Metrics via Prometheus and logs via Alloy and Loki reach Grafana.">
+  ${wires}<text class="lane" x="${narrow?78:410}" y="${narrow?131:122}" style="fill:${mint}">METRICS</text>
+  <text class="lane" x="${narrow?243:410}" y="${narrow?101:151}" style="fill:${violet}">LOGS</text>${nodes}</svg>`;
+}
+new ResizeObserver(drawFlow).observe(flowBox);
+drawFlow();
+function traceResponse(status,id,ms){
+  const accepted=status===200;
+  traceBox.style.setProperty('--signal',accepted?'#c4f786':'#ff967e');
+  document.getElementById('traceInfo').textContent=(typeof status==='number'?'HTTP '+status:'No response')+' · '+ms+' ms · '+id;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const offline=typeof status!=='number';
+  flowBox.querySelectorAll('.spark').forEach((path,i)=>{
+    path.getAnimations().forEach(a=>a.cancel());
+    if(offline && i>0)return;
+    path.animate([{strokeDashoffset:10,opacity:0},{opacity:1,offset:.2},{opacity:1,offset:.8},{strokeDashoffset:-100,opacity:0}],
+      {delay:[0,420,1050,420,850,1290][i],duration:[450,690,710,470,480,500][i]});
+  });
+  flowBox.querySelectorAll('.station').forEach((node,i)=>{
+    node.getAnimations().forEach(a=>a.cancel());
+    if(offline && i>0)return;
+    const color=getComputedStyle(node.querySelector('path')).stroke;
+    node.animate([{},{filter:'drop-shadow(0 0 7px '+color+')',transform:'scale(1.04)'},{}],
+      {delay:[0,210,820,630,1080,1520][i],duration:540});
+  });
+}
+</script>
+<script>
+const get=id=>document.getElementById(id);
+get('traceNote').textContent='Metrics travel through Prometheus. Alloy forwards logs to Loki. Grafana queries both sources.';
+let total=0, rejected=0, timer;
+function simulate(ok){
+  const code=ok?200:422;
+  const id='demo-'+(++total);
+  if(!ok) rejected++;
+  traceResponse(code,id,Math.floor(Math.random()*18)+3);
+  get('summary').textContent=total+' simulated requests / '+rejected+' rejected';
+  const row=document.createElement('li');
+  row.className=ok?'good':'bad';
+  row.textContent=id+' · HTTP '+code+(ok?' · Valid audio':' · Invalid WAV header');
+  get('events').prepend(row);
+  if(get('events').children.length>9)get('events').lastChild.remove();
+}
+get('traceOk').onclick=()=>simulate(true);
+get('traceBad').onclick=()=>simulate(false);
+get('auto').onclick=()=>{
+  function stop(){
+    clearInterval(timer);
+    timer=null;
+    get('auto').textContent='Run recovery demo';
+    get('traceOk').disabled=get('traceBad').disabled=false;
+  }
+  if(timer)return stop();
+  get('traceOk').disabled=get('traceBad').disabled=true;
+  get('auto').textContent='Stop demo';
+  let n=0;
+  function tick(){
+    simulate(++n>3);
+    if(n===9)stop();
+  }
+  timer=setInterval(tick,2100);
+  tick();
+};
+</script></body></html>
