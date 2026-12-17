@@ -31,6 +31,7 @@ jobs:
           docker run --rm -v "$PWD/monitoring:/rules:ro" --entrypoint promtool prom/prometheus:v3.5.0 test rules /rules/test-alert.yml
           uv run demo.py 4
           uv run verify_stack.py
+          uv run --with playwright python browser_demo_check.py
       - name: Export verified image
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: docker save hearsafe:local | gzip > image.tar.gz
