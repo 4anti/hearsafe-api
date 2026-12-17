@@ -118,3 +118,10 @@ def test_reports_unavailable_dependency(monkeypatch):
     monkeypatch.setattr(main, "probe", lambda url: "loki" not in url)
     assert client.get("/services").json() == {
         "FastAPI": True, "Prometheus": True, "Grafana": True, "Alloy": True, "Loki": False}
+
+
+def test_browser_assets_and_upload_schema():
+    assert "Start guided demo" in client.get("/").text
+    assert "run(" in client.get("/lab.js").text
+    schema = client.get("/openapi.json").json()
+    assert "audio/wav" in schema["paths"]["/analyze"]["post"]["requestBody"]["content"]
