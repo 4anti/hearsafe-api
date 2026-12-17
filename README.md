@@ -1,64 +1,117 @@
-# HearSafe WAV inspector
+# HearSafe API
 
-This API is a companion to [HearSafe](https://github.com/4anti/HearSafe), the original desktop app for exploring WAV files and live microphone input.
+[![Build, test and package](https://github.com/4anti/hearsafe-api/actions/workflows/ci.yml/badge.svg)](https://github.com/4anti/hearsafe-api/actions/workflows/ci.yml)
 
-Inspect short 16-bit PCM recordings and follow an upload from HTTP response to metrics and structured logs. All audio processing happens in memory. Digital levels cannot measure the loudness reaching a person's ears.
+HearSafe analyzes WAV recordings and shows how an API handles both valid and damaged files. You can send a recording from the browser, inspect the response and find the same request in Grafana.
 
-## Start the full lab
+This project adapts the audio analysis in the [original HearSafe desktop app](https://github.com/4anti/HearSafe) for a containerized web service.
 
-Install Docker with Compose v2 and uv. Start the Linux container engine and verify that `docker info` shows a server. Run commands from this directory with ports 8000, 3000 and 9090 available.
+## Get started
 
-On Windows PowerShell run `.\start.ps1`. It creates a session password if necessary, builds the image, starts Compose, generates four batches and checks Grafana. For manual startup in PowerShell use the following commands.
+Download and extract the repository ZIP, then choose how to run the project.
 
-```powershell
-$env:GRAFANA_PASSWORD = [guid]::NewGuid().ToString("N")
-docker compose up --build -d --wait
-uv run demo.py 4
-uv run verify_stack.py
-```
-
-On Linux or macOS use `export GRAFANA_PASSWORD="$(openssl rand -hex 20)"` before the same three commands. Keep that terminal open for Compose commands. Use `docker compose down` to stop, retaining named volumes. Grafana allows local viewer access. Do not expose this lab to the internet.
-
-1. Open [the inspector](http://127.0.0.1:8000) and click **Try a test tone**.
-   Compare HTTP 200 with **Try invalid file** (HTTP 422). Expand **What happens after an upload?** and use the header links to check the dashboard and alerts. The monitoring links appear when running with Compose.
-2. Check [Prometheus targets](http://127.0.0.1:9090/targets) for the hearsafe job.
-3. Open [Grafana](http://127.0.0.1:3000/d/hearsafe). Allow a few scrape intervals. Repeat `uv run demo.py 4` after 15 seconds to get meaningful changes in the latency histogram.
-4. In Grafana Explore select Loki and search `{job="hearsafe"} |= "upload_rejected"`. Filter with `{job="hearsafe"} | json | level="warning"`. Use a request ID from the page to locate an individual upload.
-5. To exercise the availability alert, run `docker compose stop api`. Watch [Prometheus alerts](http://127.0.0.1:9090/alerts) for about 35 seconds. Run `docker compose start api` and check that the alert clears. This tests scrape availability, not every API function.
-
-## Run just the application
-
-With uv installed, run `uv sync --locked`, `uv run pytest -q` and `uv run uvicorn main:app --no-access-log`. Use a second terminal to run `uv run demo.py 1`. Stop the standalone server before starting Compose.
-
-| Request | Result |
+| Goal | What to do |
 | --- | --- |
-| GET / | Browser interface |
-| GET /health | Decode a known signal and check RMS. Returns 503 if the probe fails |
-| GET /metrics | Prometheus exposition format |
-| POST /analyze | Send raw WAV bytes, not multipart form data |
+| Explore without installing anything | Double-click `PREVIEW.html`. It simulates the request flow and recovery sequence offline. |
+| Run the full lab on Windows | With Docker Desktop installed, double-click `START.bat`. The browser opens after startup. Use `STOP.bat` when finished. |
+| Run from a terminal | Start Docker with Compose v2 or later. In the folder containing `docker-compose.yml`, run the command below. |
 
 ```sh
-curl --data-binary @../lab-samples/tone-1s.wav -H "Content-Type: audio/wav" http://127.0.0.1:8000/analyze
+docker compose up --build -d --wait
 ```
 
-The demo writes synthetic files to a sibling lab-samples directory. Each round sends one invalid recording and three valid tones of 1, 10 and 60 seconds. Expect one 422 and three 200 responses. Uploads above 8 MiB return 413. A null dBFS value represents digital silence. Full-scale samples suggest possible clipping but cannot establish distortion on their own.
+The first build needs internet access. Docker runs all five services, so you can use the full lab without installing Python. Open the [audio lab](http://127.0.0.1:8000/) and select **Check again** to verify readiness. To stop the services and retain their data, run `docker compose stop`.
 
-## How the pieces fit
+## Check the lab from Windows CMD
 
-```mermaid
-flowchart LR
-  Push --> Actions --> Tests --> Image --> Compose
-  Compose --> Check[Verify metrics and logs]
-  Check -->|main only| GHCR
-  Browser --> API
-  Prometheus -->|GET /metrics| API
-  API -->|JSON lines| Volume --> Alloy --> Loki
-  Grafana --> Prometheus
-  Grafana --> Loki
+Open the extracted folder containing `docker-compose.yml` in File Explorer. Type `cmd` in the address bar and press Enter. With the lab running on its default ports, run these commands one at a time.
+
+```bat
+docker compose ps --services --status running
+curl.exe -fsS http://127.0.0.1:8000/health
+curl.exe -fsS http://127.0.0.1:8000/services
 ```
 
-Docker packages a single Uvicorn worker. Compose provides service names for internal connections. The shared log volume lets Alloy follow the application file without mounting the Docker socket. Prometheus reads counters and latency buckets every five seconds. The failed uploads panel counts HTTP 4xx and 5xx events in Loki over the selected time range. Each verification sends one additional invalid file and checks for its exact request ID in the warning stream. The dashboard uses the 95th percentile of successful requests over two minutes. A quiet interval can have no percentile.
+Expect five containers (`api`, `prometheus`, `grafana`, `loki`, `alloy`), then `{"status":"ok"}` and five `true` values. A container can be running while its service is still starting. If a probe returns `false`, wait a few seconds and repeat the last command.
 
-The workflow builds Python bytecode, runs tests, packages the image and checks a temporary Compose deployment. Only a successful push to main can publish the same image to GHCR with a commit SHA tag. This requires package write permission. The workflow does not deploy to a permanent host.
+<details>
+<summary><strong>Verify a rejection, its log entry and the Prometheus counter</strong></summary>
 
-If checks fail, inspect `docker compose ps` and `docker compose logs --tail 40 api alloy loki`. Check that the app has received traffic. Use `promtool test rules monitoring/test-alert.yml` to verify alert timing independently. Keep personal information, local settings, reports and real recordings out of version control.
+Send a deliberately invalid recording. The first command should return **HTTP 422** and a `request_id`. Look for that ID in the second command's output.
+
+```bat
+curl.exe -i -H "Content-Type: audio/wav" --data-binary "invalid" http://127.0.0.1:8000/analyze
+docker compose logs --tail 20 api | findstr /C:"upload_rejected"
+curl.exe -fsS http://127.0.0.1:8000/metrics | findstr /B "hearsafe_requests_total"
+```
+
+The counter for `status="422"` increases with each rejection. To check that Prometheus can scrape the API, run the following query and look for a final sample value of `"1"` for the `hearsafe` job.
+
+```bat
+curl.exe -fsS "http://127.0.0.1:9090/api/v1/query?query=up"
+```
+
+</details>
+
+## Follow one rejected upload
+
+1. Select **Start guided demo** and keep the tab active for about 90 seconds. The demo sends valid recordings, introduces six malformed files and resumes valid traffic.
+2. Select **Download report** to review the checks. In [Request history](http://127.0.0.1:8000/#history), copy the request ID of a response with status **422**.
+3. Open the [Grafana dashboard](http://127.0.0.1:3000/d/hearsafe) and find that ID under **Rejected uploads**. Allow a few seconds for the log to arrive.
+
+**Why does a 422 count as a passing test?** The test sent a damaged file and expected the API to reject it. Grafana records the rejection, while the test confirms that validation worked. An unexpected 500 response would fail the check.
+
+## What we learned
+
+- **Testing** taught us to define the expected result for each input. A silent recording is valid audio, a damaged header should return 422 and a file over 8 MiB should return 413.
+- **Monitoring** taught us how to investigate a failure. Prometheus shows when rejections increased. The request ID leads to the individual warning that Alloy forwarded to Loki.
+- **Deployment** taught us to check the running system after building it. Docker Compose starts the services together. The [CI workflow](.github/workflows/ci.yml) then checks the API, browser behavior and delivery of a specific log entry before publishing an image.
+
+## Technical reference
+
+[API documentation](http://127.0.0.1:8000/docs) · [Prometheus targets](http://127.0.0.1:9090/targets) · [Alert rules](http://127.0.0.1:9090/alerts)
+
+<details>
+<summary><strong>Audio requirements and API example</strong></summary>
+
+Send a mono or stereo 16-bit PCM WAV file up to 8 MiB. The API processes it in memory and returns duration, sample rate, channel count, peak and RMS levels, full-scale samples and a request ID.
+
+```sh
+curl --data-binary @recording.wav -H "Content-Type: audio/wav" http://127.0.0.1:8000/analyze
+```
+
+Digital levels describe the recording. They cannot establish whether playback is safe for hearing.
+
+</details>
+
+<details>
+<summary><strong>Service checks and troubleshooting</strong></summary>
+
+The browser checks readiness every ten seconds. **Check again** requests fresh results. **Unavailable** means a probe failed. **Unknown** means the browser could not verify the service.
+
+| Symptom | Next step |
+| --- | --- |
+| Docker cannot connect | Start Docker and confirm that `docker info` shows a server. |
+| Port conflict | Check ports 8000, 3000 and 9090. |
+| Empty latency graph | Generate traffic and wait for several five-second Prometheus scrapes. |
+| Missing logs | Run `docker compose ps`, then `docker compose logs --tail 40 api alloy loki`. |
+
+The browser calculates P95 from the latest 100 successful uploads. Grafana estimates P95 over a two-minute window, so the figures can differ.
+
+</details>
+
+<details>
+<summary><strong>Run the automated tests</strong></summary>
+
+Install [uv](https://docs.astral.sh/uv/) for development. Run these commands from the project directory. The last three require the full lab, and the browser check also requires Google Chrome.
+
+```sh
+uv run pytest -q
+uv run demo.py 4
+uv run verify_stack.py
+uv run --with playwright python browser_demo_check.py
+```
+
+The demo generates sample traffic. The verification script checks the dashboard and metrics, submits a malformed file and looks for its exact request ID in Loki.
+
+</details>
