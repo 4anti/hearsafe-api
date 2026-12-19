@@ -17,15 +17,15 @@ nav,nav span:not([hidden]){gap:18px}
 a,summary{color:#216352;font-weight:600;font-size:14px;text-decoration:none;cursor:pointer}
 a:hover,summary:hover{text-decoration:underline}
 h1,h2,p{margin:0}
-h1{font-size:clamp(30px,4vw,45px);letter-spacing:-.055em;line-height:1.2}
+h1{font-size:clamp(28px,3vw,36px);letter-spacing:-.055em;line-height:1.2}
 h2{font-size:21px;letter-spacing:-.035em}
 p,small,label{color:var(--muted)}
 small,label{font-size:13px}
 .intro{padding:30px 0 22px}
 .intro p{margin-top:6px}
 .grid{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(320px,1fr);gap:20px}
-.card{background:white;border:1px solid var(--line);border-radius:18px;overflow:hidden;min-width:0}
-.scope{background:linear-gradient(120deg,#103b35,#0b2728);padding:20px 22px;color:white}
+.card{background:white;border:1px solid var(--line);border-radius:12px;overflow:hidden;min-width:0}
+.scope{background:#0d302e;padding:20px 22px;color:white}
 .mono,code,.value{font:500 13px/1.5 Consolas,monospace}
 #file,#note{overflow-wrap:anywhere;max-width:100%}
 #status{color:var(--lime)}
@@ -87,16 +87,11 @@ html{scroll-padding-top:18px}
 .dark .bad{color:#ffa786}
 .dark #start:not(.running),#guide{background:var(--lime);color:#12332f;border-color:transparent}
 .panel{padding:22px;margin-top:20px}
-#overview{padding:26px;background:radial-gradient(ellipse at top right,#21594d,transparent 65%),#0d302e;color:white;border-radius:20px}
-#overview p,#overview small{color:#c3d9d4}
-#overview p{margin:8px 0 18px}
-#overview .mono{color:var(--lime)}
-#overview a{color:white}
 #chart{height:90px;width:100%;display:block}
-#overview>div{min-width:0}
-#kpis{display:grid;grid-template-columns:repeat(6,1fr);padding:18px 0;border-bottom:1px solid var(--line);gap:12px}
+
+#kpis{display:grid;grid-template-columns:repeat(3,1fr);padding:18px 0;border-bottom:1px solid var(--line);gap:12px}
 #kpis b{display:block;font-size:clamp(17px,2vw,24px);font-variant-numeric:tabular-nums}
-#services,.tabs{padding:15px 0}
+#services{padding:15px 0}
 #events,#checks{max-height:240px;overflow:auto;padding:0;list-style:none;font-size:14px}
 #events li,#checks li{border-bottom:1px solid var(--line);padding:7px 0}
 #jobState{margin-top:12px;font-weight:600}
@@ -107,6 +102,48 @@ dialog::backdrop{background:#06181599}
 pre{max-height:50vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:800px){#kpis{grid-template-columns:repeat(3,1fr)}.panel,#overview{padding:16px}}
 @media(max-width:420px){#kpis{grid-template-columns:1fr 1fr}}
+header{padding-block:14px}
+.tabs{gap:22px}
+.tabs a{color:var(--muted);padding:9px 0}
+.tabs a:hover{color:var(--accent)}
+#tools{position:relative;padding:0;border:none}
+#tools summary{padding:10px;color:var(--ink)}
+#tools nav{position:absolute;top:100%;right:0;width:185px;z-index:5;background:white;border:1px solid var(--line);border-radius:9px;padding:6px;box-shadow:0 8px 28px #001c2014}
+#tools nav,#tools nav span:not([hidden]){display:grid;gap:0}
+#tools a{padding:10px}
+.dark #tools nav{background:#15302d}
+#guide{background:#12332f;color:white;padding:12px 16px}
+#guide span{font-weight:400}
+.intro{padding:23px 0}
+#session:not([hidden]){margin:0 0 18px}
+#overview .grid{align-items:center}
+#kpis{margin-bottom:10px}
+.plot{background:#0d302e;color:white;padding:14px 18px;border-radius:9px}
+.plot small{color:#bfd7d2}
+.plot h2{font-size:17px}
+#live{color:var(--lime)}
+.graph{position:relative}
+#quiet{position:absolute;top:38%;width:100%;text-align:center;background:#0d302e}
+#codes{display:block;margin-top:6px}
+#services small{font-weight:600}
+#detail .actions{margin-top:14px}
+@media(max-width:960px){
+ .tabs{order:3;justify-content:space-between;width:100%;gap:6px}
+ header{gap:5px}
+}
+@media(max-width:580px){
+ .tabs a{font-size:13px;padding:7px 0}
+ .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:0}
+ .brand{font-size:20px}
+ #tools summary{padding:9px 4px}
+ .intro{padding:15px 0;gap:10px}
+ .intro p{font-size:14px}
+ #guide{padding:9px 13px}
+ .scope .actions{gap:5px}
+ .scope .actions button{padding:10px 8px}
+ #kpis{grid-template-columns:repeat(2,1fr)}
+ .plot{padding:12px}
+}
 </style>
 <style id="traceStyle">
 #monitor{grid-template-columns:minmax(0,2.25fr) minmax(265px,1fr)}
@@ -133,7 +170,7 @@ pre{max-height:50vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
 <p>Try a valid WAV or reject a malformed file. All results are simulated in this tab.
 No uploads, API calls or monitoring services are running here.</p>
 <section class="card panel" id="trace">
-<div class="row"><h2>Request lifecycle</h2><div class="actions"><button id="traceOk" data-run>Play WAV</button><button id="traceBad" data-run>Reject file</button></div></div>
+<div class="row"><h2>Request lifecycle</h2><div class="actions"><button id="traceOk" data-run>Send tone</button><button id="traceBad" data-run>Send invalid WAV</button></div></div>
 <div id="flow"></div>
 <div id="traceInfo" role="status">Ready · Choose a sample to trace its path</div>
 <small id="traceNote">Illustrated data flow · Prometheus pulls metrics every 5s. Check Grafana for actual log delivery.</small>
