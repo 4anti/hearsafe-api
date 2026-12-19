@@ -29,6 +29,7 @@ function download(name,data){
 el('json').onclick=()=>download('history',historyRows.map(([time,sample,http,result,ms,id])=>
   ({time,sample,http,result,ms,id})));
 function resetDetails(){
+  el('copyId').onclick=null;
   el('retry').onclick=null;
   put('payload','');
 }
@@ -38,6 +39,15 @@ function attachDetails(row,input,data,passed){
   const button=item('button','Inspect');
   row.insertCell().append(button);
   button.onclick=()=>{
+    const id=data?.request_id;
+    el('copyId').hidden=!id;
+    put('copyId','Copy request ID');
+    el('copyId').onclick=async()=>{
+      try{
+        await navigator.clipboard.writeText(id);
+        put('copyId','Copied');
+      }catch{put('copyId',id)}
+    };
     put('payload',JSON.stringify(data??{error:row.cells[3].textContent},null,2));
     el('retry').onclick=()=>{el('detail').close();send(input)};
     el('detail').showModal();
@@ -55,11 +65,20 @@ function attachDetails(row,input,data,passed){
 }
 el('traceOk').onclick=()=>send(sample('tone',true));
 el('traceBad').onclick=()=>send(sample('invalid'));
+document.addEventListener('click',event=>{
+  if(!el('tools').contains(event.target)||event.target.closest('a'))el('tools').open=false;
+});
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&el('tools').open){
+    el('tools').open=false;
+    el('tools').querySelector('summary').focus();
+  }
+});
 let baseline;
 const series=[];
 async function refresh(){
   try{
-    const response=await fetch('/activity',{signal:AbortSignal.timeout(3000)});
+    const response=await fetch('/activity',{cache:'no-store',signal:AbortSignal.timeout(3000)});
     const {statuses,times,uptime}=await response.json();
     const total=Object.values(statuses).reduce((a,b)=>a+b,0);
     const now=performance.now();
@@ -69,24 +88,30 @@ async function refresh(){
     }
     const rate=(total-baseline.total)*1000/Math.max(1,now-baseline.now);
     baseline={total,now,uptime};
-    series.push(rate);
-    if(series.length>60) series.shift();
-    const max=Math.max(1,...series);
-    el('line').setAttribute('d',series.map((v,i)=>(i?'L':'M')+(300-(series.length-1-i)*5)+' '+(80-73*v/max)).join(' '));
+    series.push({now,rate});
+    while(series[0].now<now-60000)series.shift();
+    const max=Math.max(1,...series.map(s=>s.rate));
+    el('quiet').hidden=series.some(s=>s.rate>0);
+    put('quiet',series.length===1?'Collecting samples…':'No uploads in the observed interval');
+    el('line').setAttribute('d',series.map((s,i)=>(i?'L':'M')+(300-(now-s.now)/200)+' '+(80-73*s.rate/max)).join(' '));
     put('live',rate.toFixed(1)+' req/s');
     put('codes',Object.entries(statuses).map(([k,v])=>'HTTP '+k+' × '+v).join('  ·  ')||'No uploads yet');
     times.sort((a,b)=>a-b);
-    const success=statuses[200]||0;
-    const values={'Requests':total,'HTTP 200':total?(success*100/total).toFixed(1)+'%':'—',
-      'Non-200':total-success,'Mean':times.length?mean(times).toFixed(1)+' ms':'—',
-      'P95':times.length?times[Math.ceil(.95*times.length)-1]+' ms':'—',
-      'Uptime':Math.floor(uptime/60)+'m '+uptime%60+'s'};
+    const countClass=digit=>Object.entries(statuses).reduce((n,[code,count])=>
+      n+(code.startsWith(digit)?count:0),0);
+    put('uptime','Up '+Math.floor(uptime/60)+'m '+uptime%60+'s');
+    const values={'Total':total,'Accepted':countClass('2'),'Rejected · 4xx':countClass('4'),
+      'Server errors · 5xx':countClass('5'),'Mean':times.length?mean(times).toFixed(1)+' ms':'—',
+      'P95':times.length?times[Math.ceil(.95*times.length)-1]+' ms':'—'};
     el('kpis').replaceChildren(...Object.entries(values).map(([key,value])=>{
       const cell=item('div','');
       cell.append(item('small',key),item('b',value));
       return cell;
     }));
   }catch{
+    baseline=null;
+    put('uptime','');
+    el('quiet').hidden=true;
     put('live','Offline');
     put('codes','Activity unavailable');
     el('line').removeAttribute('d');
