@@ -16,6 +16,14 @@ def main():
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(f"http://127.0.0.1:{port}/")
+        assert page.inner_text("#theme") == "Dark mode"
+        page.click("#tools summary")
+        assert page.locator('#tools a[href="/metrics"]').is_visible()
+        page.keyboard.press("Escape")
+        assert not page.locator("#tools nav").is_visible()
+        page.wait_for_selector("#kpis b")
+        assert "Server errors" in page.inner_text("#kpis")
+        assert "Rejected" in page.inner_text("#kpis")
         page.wait_for_selector("#recheck:enabled")
         page.route("**/services", lambda route: route.abort())
         page.click("#recheck")
@@ -60,9 +68,11 @@ def main():
         page.wait_for_timeout(1300)
         assert rows.count() == 1
         page.set_viewport_size({"width": 375, "height": 840})
+        assert page.locator("#demo").evaluate("e => e.getBoundingClientRect().bottom + scrollY < innerHeight")
         page.click("#demo")
         page.locator("#note").get_by_text("HTTP 200", exact=False).wait_for()
         page.click("#theme")
+        assert page.inner_text("#theme") == "Light mode"
         page.click("#suite")
         page.wait_for_selector("#report:enabled")
         assert "10/10 passed" in page.inner_text("#jobState")
