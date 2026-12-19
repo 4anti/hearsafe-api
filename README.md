@@ -56,10 +56,12 @@ curl.exe -fsS "http://127.0.0.1:9090/api/v1/query?query=up"
 ## Follow one rejected upload
 
 1. Select **Start guided demo** and keep the tab active for about 90 seconds. The demo sends valid recordings, introduces six malformed files and resumes valid traffic.
-2. Select **Download report** to review the checks. In [Request history](http://127.0.0.1:8000/#history), copy the request ID of a response with status **422**.
+2. Select **Download report** to review the checks. In [Request history](http://127.0.0.1:8000/#history), select **Inspect** on a **422** response, then **Copy request ID**.
 3. Open the [Grafana dashboard](http://127.0.0.1:3000/d/hearsafe) and find that ID under **Rejected uploads**. Allow a few seconds for the log to arrive.
 
 **Why does a 422 count as a passing test?** The test sent a damaged file and expected the API to reject it. Grafana records the rejection, while the test confirms that validation worked. An unexpected 500 response would fail the check.
+
+The [Activity](http://127.0.0.1:8000/#overview) section separates rejected uploads (4xx) from server errors (5xx). Totals cover the API's uptime. The graph shows up to 60 seconds of traffic observed in the current tab. Open **Tools** for Grafana, alerts, health, metrics and Swagger.
 
 ## What we learned
 
